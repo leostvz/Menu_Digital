@@ -1,0 +1,766 @@
+
+/* =====================================
+   CONFIGURACIÓN GENERAL
+===================================== */
+
+// IMPORTANTE:
+// Reemplazar por el número de WhatsApp del restaurante.
+// Incluir código de país y área, sin +, espacios ni guiones.
+// Ejemplo Uruguay: 59899123456
+
+const WHATSAPP_NUMBER = "59899887691";
+
+// Nombre del restaurante
+const RESTAURANT_NAME = "La Mesa";
+
+// Moneda utilizada
+const CURRENCY = "UYU";
+
+
+/* =====================================
+   ELEMENTOS DEL DOM
+===================================== */
+
+const menuContainer = document.getElementById("menu-container");
+
+const categoryFilters = document.getElementById("category-filters");
+
+const productCount = document.getElementById("product-count");
+
+const cartBar = document.getElementById("cart-bar");
+
+const cartCount = document.getElementById("cart-count");
+
+const cartItemsLabel = document.getElementById("cart-items-label");
+
+const cartTotal = document.getElementById("cart-total");
+
+const cartPanel = document.getElementById("cart-panel");
+
+const cartOverlay = document.getElementById("cart-overlay");
+
+const cartItemsContainer = document.getElementById("cart-items");
+
+const summarySubtotal = document.getElementById("summary-subtotal");
+
+const summaryTotal = document.getElementById("summary-total");
+
+const customerNotes = document.getElementById("customer-notes");
+
+const whatsappButton = document.getElementById("whatsapp-button");
+
+
+/* =====================================
+   ESTADO DE LA APLICACIÓN
+===================================== */
+
+// Todos los productos del menú
+let menu = [];
+
+// Categoría actualmente seleccionada
+let activeCategory = "Todos";
+
+// Carrito en memoria.
+// Estructura: Map(productId => cantidad)
+const cart = new Map();
+
+
+/* =====================================
+   FORMATO DE PRECIOS
+===================================== */
+
+const currencyFormatter = new Intl.NumberFormat("es-UY", {
+    style: "currency",
+    currency: CURRENCY,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+});
+
+function formatPrice(price) {
+    return currencyFormatter.format(price);
+}
+
+
+/* =====================================
+   SEGURIDAD: ESCAPAR TEXTO HTML
+===================================== */
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+    });
+}
+
+
+/* =====================================
+   CARGAR MENÚ DESDE JSON
+===================================== */
+
+async function loadMenu() {
+
+    try {
+
+        const response = await fetch("./menu.json");
+
+        if (!response.ok) {
+            throw new Error("No se pudo cargar menu.json");
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("El formato del menú no es válido");
+        }
+
+        // Validar los datos recibidos
+        menu = data.filter(product => {
+
+            return (
+                product.id !== undefined &&
+                product.nombre &&
+                product.descripcion &&
+                typeof product.precio === "number" &&
+                Number.isFinite(product.precio) &&
+                product.precio >= 0 &&
+                product.categoria &&
+                product.imagen
+            );
+
+        });
+
+        if (menu.length === 0) {
+            throw new Error("No hay productos válidos en el menú");
+        }
+
+        // Actualizar nombre del restaurante
+        document.getElementById("restaurant-name").textContent =
+            RESTAURANT_NAME.toUpperCase();
+
+        // Crear filtros
+        renderCategories();
+
+        // Mostrar productos
+        renderMenu();
+
+    } catch (error) {
+
+        console.error("Error al cargar el menú:", error);
+
+        menuContainer.innerHTML = `
+            <div class="error-message">
+                <h3>No pudimos cargar el menú</h3>
+                <p>Por favor, intentá nuevamente más tarde.</p>
+            </div>
+        `;
+
+        productCount.textContent = "Error de carga";
+
+    }
+
+}
+
+
+/* =====================================
+   GENERAR FILTROS DE CATEGORÍAS
+===================================== */
+
+function renderCategories() {
+
+    const categories = [
+        "Todos",
+        ...new Set(menu.map(product => product.categoria))
+    ];
+
+    categoryFilters.innerHTML = categories.map(category => {
+
+        const active = category === activeCategory ? "active" : "";
+
+        return `
+            <button
+                class="category-btn ${active}"
+                data-category="${escapeHTML(category)}"
+            >
+                ${escapeHTML(category)}
+            </button>
+        `;
+
+    }).join("");
+
+}
+
+
+/* =====================================
+   MOSTRAR PRODUCTOS
+===================================== */
+
+function renderMenu() {
+
+    const filteredProducts = activeCategory === "Todos"
+        ? menu
+        : menu.filter(product => product.categoria === activeCategory);
+
+    productCount.textContent =
+        `${filteredProducts.length} productos`;
+
+    if (filteredProducts.length === 0) {
+
+        menuContainer.innerHTML = `
+            <div class="error-message">
+                No hay productos en esta categoría.
+            </div>
+        `;
+
+        return;
+    }
+
+    menuContainer.innerHTML = filteredProducts.map(product => {
+
+        const quantity = cart.get(product.id) || 0;
+
+        const productId = escapeHTML(product.id);
+
+        const productName = escapeHTML(product.nombre);
+
+        const productDescription = escapeHTML(product.descripcion);
+
+        const productCategory = escapeHTML(product.categoria);
+
+        const productImage = escapeHTML(product.imagen);
+
+        const productPrice = formatPrice(product.precio);
+
+        // Si ya está agregado, mostrar controles de cantidad
+        const actionButton = quantity > 0
+
+            ? `
+                <div class="quantity-control">
+
+                    <button
+                        data-action="decrease"
+                        data-id="${productId}"
+                        aria-label="Quitar uno de ${productName}"
+                    >−</button>
+
+                    <span>${quantity}</span>
+
+                    <button
+                        data-action="increase"
+                        data-id="${productId}"
+                        aria-label="Agregar uno de ${productName}"
+                    >+</button>
+
+                </div>
+            `
+
+            : `
+                <button
+                    class="add-button"
+                    data-action="add"
+                    data-id="${productId}"
+                >
+                    + Agregar
+                </button>
+            `;
+
+
+        return `
+
+            <article class="product-card">
+
+                <div class="product-image-wrapper">
+
+                    <img
+                        class="product-image"
+                        src="${productImage}"
+                        alt="${productName}"
+                        loading="lazy"
+                        onerror="this.onerror=null;this.src='https://placehold.co/600x450/f0ede5/243b2e?text=Plato';"
+                    >
+
+                    <span class="product-category">
+                        ${productCategory}
+                    </span>
+
+                </div>
+
+                <div class="product-info">
+
+                    <h3>${productName}</h3>
+
+                    <p class="product-description">
+                        ${productDescription}
+                    </p>
+
+                    <div class="product-footer">
+
+                        <span class="product-price">
+                            ${productPrice}
+                        </span>
+
+                        ${actionButton}
+
+                    </div>
+
+                </div>
+
+            </article>
+
+        `;
+
+    }).join("");
+
+}
+
+
+/* =====================================
+   FILTRAR PRODUCTOS
+===================================== */
+
+categoryFilters.addEventListener("click", event => {
+
+    const button = event.target.closest(".category-btn");
+
+    if (!button) return;
+
+    activeCategory = button.dataset.category;
+
+    // Actualizar botones activos
+    document.querySelectorAll(".category-btn").forEach(btn => {
+
+        btn.classList.toggle(
+            "active",
+            btn.dataset.category === activeCategory
+        );
+
+    });
+
+    renderMenu();
+
+});
+
+
+/* =====================================
+   AGREGAR / QUITAR PRODUCTOS
+===================================== */
+
+function addProduct(id) {
+
+    const product = menu.find(item => String(item.id) === String(id));
+
+    if (!product) return;
+
+    const currentQuantity = cart.get(product.id) || 0;
+
+    cart.set(product.id, currentQuantity + 1);
+
+    updateCart();
+
+}
+
+
+function decreaseProduct(id) {
+
+    const product = menu.find(item => String(item.id) === String(id));
+
+    if (!product) return;
+
+    const currentQuantity = cart.get(product.id) || 0;
+
+    if (currentQuantity <= 1) {
+
+        cart.delete(product.id);
+
+    } else {
+
+        cart.set(product.id, currentQuantity - 1);
+
+    }
+
+    updateCart();
+
+}
+
+
+/* =====================================
+   EVENTOS DE LOS PRODUCTOS
+===================================== */
+
+menuContainer.addEventListener("click", event => {
+
+    const button = event.target.closest("[data-action]");
+
+    if (!button) return;
+
+    const id = button.dataset.id;
+
+    const action = button.dataset.action;
+
+    if (action === "add" || action === "increase") {
+
+        addProduct(id);
+
+    }
+
+    if (action === "decrease") {
+
+        decreaseProduct(id);
+
+    }
+
+});
+
+
+/* =====================================
+   CALCULAR TOTALES
+===================================== */
+
+function getCartData() {
+
+    const items = [];
+
+    let totalQuantity = 0;
+
+    let totalPrice = 0;
+
+    cart.forEach((quantity, id) => {
+
+        const product = menu.find(
+            item => String(item.id) === String(id)
+        );
+
+        if (!product) return;
+
+        const subtotal = product.precio * quantity;
+
+        items.push({
+            ...product,
+            quantity,
+            subtotal
+        });
+
+        totalQuantity += quantity;
+
+        totalPrice += subtotal;
+
+    });
+
+    return {
+        items,
+        totalQuantity,
+        totalPrice
+    };
+
+}
+
+
+/* =====================================
+   ACTUALIZAR CARRITO
+===================================== */
+
+function updateCart() {
+
+    const {
+        items,
+        totalQuantity,
+        totalPrice
+    } = getCartData();
+
+
+    // Actualizar barra flotante
+
+    cartCount.textContent = totalQuantity;
+
+    cartItemsLabel.textContent =
+        `${totalQuantity} ${totalQuantity === 1 ? "producto" : "productos"}`;
+
+    cartTotal.textContent = formatPrice(totalPrice);
+
+
+    // Mostrar u ocultar carrito
+
+    cartBar.classList.toggle(
+        "hidden",
+        totalQuantity === 0
+    );
+
+
+    // Actualizar productos del menú
+    renderMenu();
+
+
+    // Actualizar resumen del carrito
+    renderCartItems();
+
+
+    // Actualizar subtotal y total
+    summarySubtotal.textContent = formatPrice(totalPrice);
+
+    summaryTotal.textContent = formatPrice(totalPrice);
+
+
+    // Habilitar o deshabilitar WhatsApp
+    whatsappButton.disabled = totalQuantity === 0;
+
+}
+
+
+/* =====================================
+   MOSTRAR PRODUCTOS DEL CARRITO
+===================================== */
+
+function renderCartItems() {
+
+    const { items } = getCartData();
+
+    if (items.length === 0) {
+
+        cartItemsContainer.innerHTML = `
+
+            <div class="empty-cart">
+
+                <span>🛒</span>
+
+                <h3>Tu carrito está vacío</h3>
+
+                <p>Agregá algunos platos para comenzar.</p>
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+
+    cartItemsContainer.innerHTML = items.map(product => {
+
+        return `
+
+            <div class="cart-item">
+
+                <img
+                    class="cart-item-image"
+                    src="${escapeHTML(product.imagen)}"
+                    alt="${escapeHTML(product.nombre)}"
+                    onerror="this.onerror=null;this.src='https://placehold.co/100x100/f0ede5/243b2e?text=Plato';"
+                >
+
+                <div class="cart-item-details">
+
+                    <h4>${escapeHTML(product.nombre)}</h4>
+
+                    <p>${formatPrice(product.subtotal)}</p>
+
+                </div>
+
+                <div class="cart-item-controls">
+
+                    <button
+                        data-cart-action="decrease"
+                        data-id="${escapeHTML(product.id)}"
+                        aria-label="Quitar uno"
+                    >−</button>
+
+                    <span>${product.quantity}</span>
+
+                    <button
+                        data-cart-action="increase"
+                        data-id="${escapeHTML(product.id)}"
+                        aria-label="Agregar uno"
+                    >+</button>
+
+                </div>
+
+            </div>
+
+        `;
+
+    }).join("");
+
+}
+
+
+/* =====================================
+   EVENTOS DENTRO DEL CARRITO
+===================================== */
+
+cartItemsContainer.addEventListener("click", event => {
+
+    const button = event.target.closest("[data-cart-action]");
+
+    if (!button) return;
+
+    const id = button.dataset.id;
+
+    const action = button.dataset.cartAction;
+
+    if (action === "increase") {
+
+        addProduct(id);
+
+    }
+
+    if (action === "decrease") {
+
+        decreaseProduct(id);
+
+    }
+
+});
+
+
+/* =====================================
+   ABRIR Y CERRAR EL PANEL
+===================================== */
+
+function openCart() {
+
+    cartPanel.classList.add("open");
+
+    cartOverlay.classList.add("active");
+
+    cartPanel.setAttribute("aria-hidden", "false");
+
+    cartPanel.inert = false;
+
+    document.body.style.overflow = "hidden";
+
+    document.getElementById("close-cart").focus();
+
+}
+
+
+function closeCart() {
+
+    cartPanel.classList.remove("open");
+
+    cartOverlay.classList.remove("active");
+
+    cartPanel.setAttribute("aria-hidden", "true");
+
+    cartPanel.inert = true;
+
+    document.body.style.overflow = "";
+
+    document.getElementById("open-cart").focus();
+
+}
+
+
+document.getElementById("open-cart").addEventListener("click", openCart);
+
+document.getElementById("close-cart").addEventListener("click", closeCart);
+
+cartOverlay.addEventListener("click", closeCart);
+
+
+// Cerrar panel con Escape
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.key === "Escape" &&
+        cartPanel.classList.contains("open")
+    ) {
+
+        closeCart();
+
+    }
+
+});
+
+
+/* =====================================
+   GENERAR PEDIDO PARA WHATSAPP
+===================================== */
+
+function sendWhatsAppOrder() {
+
+    const {
+        items,
+        totalQuantity,
+        totalPrice
+    } = getCartData();
+
+    if (totalQuantity === 0) return;
+
+
+    // Obtener notas del cliente
+    const notes = customerNotes.value.trim();
+
+
+    // Construir mensaje
+    let message = `¡Hola! 👋 Quiero realizar un pedido en ${RESTAURANT_NAME}.\n\n`;
+
+    message += `*MI PEDIDO*\n`;
+
+    message += `━━━━━━━━━━━━━━━━━━\n\n`;
+
+
+    // Agregar cada producto
+    items.forEach(product => {
+
+        message += `🍽️ *${product.nombre}*\n`;
+
+        message += `Cantidad: ${product.quantity}\n`;
+
+        message += `Precio unitario: ${formatPrice(product.precio)}\n`;
+
+        message += `Subtotal: ${formatPrice(product.subtotal)}\n\n`;
+
+    });
+
+
+    message += `━━━━━━━━━━━━━━━━━━\n`;
+
+    message += `*Cantidad de productos:* ${totalQuantity}\n`;
+
+    message += `*TOTAL: ${formatPrice(totalPrice)}*\n`;
+
+
+    // Agregar notas si existen
+    if (notes) {
+
+        message += `\n📝 *Notas o aclaraciones:*\n`;
+
+        message += `${notes}\n`;
+
+    }
+
+
+    message += `\n¡Muchas gracias!`;
+
+
+    // Codificar mensaje para URL
+    const encodedMessage = encodeURIComponent(message);
+
+
+    // Construir URL de WhatsApp
+    const whatsappURL =
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
+
+
+    // Abrir WhatsApp
+    window.location.href = whatsappURL;
+
+}
+
+
+// Evento del botón principal
+whatsappButton.addEventListener("click", sendWhatsAppOrder);
+
+
+/* =====================================
+   INICIAR APLICACIÓN
+===================================== */
+
+loadMenu();
