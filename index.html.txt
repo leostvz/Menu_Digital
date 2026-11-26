@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#17251e">
+    <meta name="description" content="Consultá nuestro menú y realizá tu pedido directamente por WhatsApp.">
+
+    <title>La Mesa - Menú Digital</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="app.js" defer></script>
+</head>
+
+<body>
+
+    <!-- ENCABEZADO -->
+    <header class="header">
+        <div class="header-content">
+
+            <div class="brand">
+                <div class="brand-icon">✦</div>
+
+                <div>
+                    <h1 id="restaurant-name">LA MESA</h1>
+                    <p>COCINA & EXPERIENCIAS</p>
+                </div>
+            </div>
+
+            <div class="header-info">
+                <span class="status-dot"></span>
+                <span>Pedidos online</span>
+            </div>
+
+        </div>
+    </header>
+
+
+    <!-- PRESENTACIÓN -->
+    <main>
+
+        <section class="hero">
+
+            <div class="hero-content">
+                <span class="eyebrow">NUESTRO MENÚ</span>
+
+                <h2>Buenos momentos<br>comienzan en la mesa.</h2>
+
+                <p>
+                    Elegí tus favoritos y hacé tu pedido
+                    directamente desde acá.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- FILTROS DE CATEGORÍAS -->
+        <section class="menu-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">DESCUBRÍ</span>
+                    <h2>Nuestra carta</h2>
+                </div>
+
+                <span id="product-count" class="product-count">
+                    Cargando...
+                </span>
+            </div>
+
+            <nav
+                id="category-filters"
+                class="category-filters"
+                aria-label="Filtrar por categoría"
+            >
+                <button class="category-btn active" data-category="Todos">
+                    Todos
+                </button>
+            </nav>
+
+
+            <!-- PRODUCTOS -->
+            <div id="menu-container" class="menu-grid">
+
+                <div class="loading">
+                    <div class="loader"></div>
+                    <p>Preparando nuestra carta...</p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- CARRITO FLOTANTE -->
+    <div id="cart-bar" class="cart-bar hidden">
+
+        <button
+            id="open-cart"
+            class="cart-bar-button"
+            aria-label="Ver resumen del pedido"
+        >
+
+            <div class="cart-icon-wrapper">
+                <span class="cart-icon">🛒</span>
+                <span id="cart-count" class="cart-count">0</span>
+            </div>
+
+            <div class="cart-bar-info">
+                <span>Ver mi pedido</span>
+                <small id="cart-items-label">0 productos</small>
+            </div>
+
+            <div class="cart-bar-total">
+                <span id="cart-total">$ 0</span>
+                <span class="cart-arrow">↑</span>
+            </div>
+
+        </button>
+
+    </div>
+
+
+    <!-- FONDO OSCURO DEL PANEL -->
+    <div id="cart-overlay" class="cart-overlay"></div>
+
+
+    <!-- PANEL DEL CARRITO -->
+    <aside
+        id="cart-panel"
+        class="cart-panel"
+        aria-label="Resumen de tu pedido"
+        aria-hidden="true"
+        inert
+    >
+
+        <div class="cart-panel-header">
+
+            <div>
+                <span class="eyebrow">CASI LISTO</span>
+                <h2>Tu pedido</h2>
+            </div>
+
+            <button
+                id="close-cart"
+                class="close-cart"
+                aria-label="Cerrar pedido"
+            >
+                ✕
+            </button>
+
+        </div>
+
+
+        <!-- LISTA DE PRODUCTOS DEL CARRITO -->
+        <div id="cart-items" class="cart-items">
+
+            <div class="empty-cart">
+                <span>🛒</span>
+                <h3>Tu carrito está vacío</h3>
+                <p>Agregá algunos platos para comenzar.</p>
+            </div>
+
+        </div>
+
+
+        <!-- NOTAS DEL CLIENTE -->
+        <div class="cart-notes">
+
+            <label for="customer-notes">
+                Notas o aclaraciones
+                <span>(opcional)</span>
+            </label>
+
+            <textarea
+                id="customer-notes"
+                placeholder="Ej. Sin cebolla, dirección de envío, referencias..."
+                rows="3"
+            ></textarea>
+
+        </div>
+
+
+        <!-- TOTAL -->
+        <div class="cart-summary">
+
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <strong id="summary-subtotal">$ 0</strong>
+            </div>
+
+            <div class="summary-row total-row">
+                <span>Total del pedido</span>
+                <strong id="summary-total">$ 0</strong>
+            </div>
+
+        </div>
+
+
+        <!-- BOTÓN WHATSAPP -->
+        <button
+            id="whatsapp-button"
+            class="whatsapp-button"
+            disabled
+        >
+            <span>Enviar pedido por WhatsApp</span>
+            <span>↗</span>
+        </button>
+
+        <p class="cart-disclaimer">
+            Tu pedido se enviará directamente a nuestro WhatsApp.
+        </p>
+
+    </aside>
+
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="footer">
+        <p>Hecho con ♥ para disfrutar de buenos momentos.</p>
+        <span>MENÚ DIGITAL</span>
+    </footer>
+
+</body>
+</html>
