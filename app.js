@@ -5,7 +5,7 @@
 
 // CONEXIÓN CON SUPABASE
 
-const SUPABASE_URL = "https://bmmjkwuolwhrbmnsncws.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://bmmjkwuolwhrbmnsncws.supabase.co";
 
 const SUPABASE_KEY = "sb_publishable_MH-iXcjRXDMPrdxz4N0mBw_OteOKx7w";
 
