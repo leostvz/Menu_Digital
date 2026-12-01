@@ -9,7 +9,7 @@ const SUPABASE_URL = "https://bmmjkwuolwhrbmnsncws.supabase.co/rest/v1/";
 
 const SUPABASE_KEY = "sb_publishable_MH-iXcjRXDMPrdxz4N0mBw_OteOKx7w";
 
-const supabase = window.supabase.createClient(
+const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
