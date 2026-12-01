@@ -3,6 +3,17 @@
    CONFIGURACIÓN GENERAL
 ===================================== */
 
+// CONEXIÓN CON SUPABASE
+
+const SUPABASE_URL = "https://bmmjkwuolwhrbmnsncws.supabase.co/rest/v1/";
+
+const SUPABASE_KEY = "sb_publishable_MH-iXcjRXDMPrdxz4N0mBw_OteOKx7w";
+
+const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
 // IMPORTANTE:
 // Reemplazar por el número de WhatsApp del restaurante.
 // Incluir código de país y área, sin +, espacios ni guiones.
