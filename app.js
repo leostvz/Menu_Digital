@@ -140,6 +140,18 @@ async function loadMenu() {
         document.getElementById("restaurant-name").textContent =
             RESTAURANT_NAME.toUpperCase();
 
+       // Aplicar identidad visual del restaurante
+         const rootStyles = document.documentElement.style;
+
+         rootStyles.setProperty(
+          "--primary",
+          restaurant.primary_color || "#243b2e"
+         );
+
+         rootStyles.setProperty(
+          "--accent",
+          restaurant.secondary_color || "#c87950"
+         );
 
         // 2. Obtener las categorías activas
         const { data: categoriesData, error: categoriesError } =
