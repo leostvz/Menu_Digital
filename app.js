@@ -19,10 +19,12 @@ const supabaseClient = window.supabase.createClient(
 // Incluir código de país y área, sin +, espacios ni guiones.
 // Ejemplo Uruguay: 59899123456
 
-const WHATSAPP_NUMBER = "59899887691";
+// Datos dinámicos del restaurante
+let WHATSAPP_NUMBER = "";
+let RESTAURANT_NAME = "";
 
-// Nombre del restaurante
-const RESTAURANT_NAME = "La Mesa";
+// Restaurante que queremos mostrar
+const RESTAURANT_SLUG = "la-mesa";
 
 // Moneda utilizada
 const CURRENCY = "UYU";
