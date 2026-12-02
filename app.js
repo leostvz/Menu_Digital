@@ -114,58 +114,112 @@ function escapeHTML(value) {
 
 
 /* =====================================
-   CARGAR MENÚ DESDE JSON
+   CARGAR MENÚ DESDE BASE DE DATOS
 ===================================== */
+
 
 async function loadMenu() {
 
     try {
 
-        const response = await fetch("./menu.json");
+        // 1. Obtener los datos del restaurante
+        const { data: restaurant, error: restaurantError } =
+            await supabaseClient
+                .from("restaurants")
+                .select("id, name, whatsapp_number, primary_color, secondary_color")
+                .eq("slug", RESTAURANT_SLUG)
+                .eq("is_active", true)
+                .single();
 
-        if (!response.ok) {
-            throw new Error("No se pudo cargar menu.json");
-        }
+        if (restaurantError) throw restaurantError;
 
-        const data = await response.json();
+        // Guardar los datos del restaurante
+        RESTAURANT_NAME = restaurant.name;
+        WHATSAPP_NUMBER = restaurant.whatsapp_number;
 
-        if (!Array.isArray(data)) {
-            throw new Error("El formato del menú no es válido");
-        }
-
-        // Validar los datos recibidos
-        menu = data.filter(product => {
-
-            return (
-                product.id !== undefined &&
-                product.nombre &&
-                product.descripcion &&
-                typeof product.precio === "number" &&
-                Number.isFinite(product.precio) &&
-                product.precio >= 0 &&
-                product.categoria &&
-                product.imagen
-            );
-
-        });
-
-        if (menu.length === 0) {
-            throw new Error("No hay productos válidos en el menú");
-        }
-
-        // Actualizar nombre del restaurante
         document.getElementById("restaurant-name").textContent =
             RESTAURANT_NAME.toUpperCase();
 
-        // Crear filtros
-        renderCategories();
 
-        // Mostrar productos
+        // 2. Obtener las categorías activas
+        const { data: categoriesData, error: categoriesError } =
+            await supabaseClient
+                .from("categories")
+                .select("id, name, sort_order")
+                .eq("restaurant_id", restaurant.id)
+                .eq("is_active", true)
+                .order("sort_order", { ascending: true });
+
+        if (categoriesError) throw categoriesError;
+
+        if (!categoriesData || categoriesData.length === 0) {
+            throw new Error("No hay categorías activas.");
+        }
+
+
+        // 3. Obtener los productos publicados y disponibles
+        const categoryIds = categoriesData.map(category => category.id);
+
+        const { data: productsData, error: productsError } =
+            await supabaseClient
+                .from("products")
+                .select("id, category_id, name, description, price, image_path, sort_order")
+                .eq("restaurant_id", restaurant.id)
+                .eq("is_published", true)
+                .eq("is_available", true)
+                .in("category_id", categoryIds)
+                .order("sort_order", { ascending: true });
+
+        if (productsError) throw productsError;
+
+
+        // 4. Adaptar los datos al formato que ya utiliza la aplicación
+        const categoryNames = new Map(
+            categoriesData.map(category => [
+                category.id,
+                category.name
+            ])
+        );
+
+        const categoryOrder = new Map(
+            categoriesData.map((category, index) => [
+                category.name,
+                index
+            ])
+        );
+
+        menu = productsData.map(product => ({
+            id: product.id,
+            nombre: product.name,
+            descripcion: product.description || "",
+            precio: Number(product.price),
+            categoria: categoryNames.get(product.category_id),
+            imagen: product.image_path ||
+                "https://placehold.co/600x450/f0ede5/243b2e?text=Plato",
+            orden: product.sort_order
+        }));
+
+
+        // Ordenar productos por categoría y posición
+        menu.sort((a, b) =>
+            categoryOrder.get(a.categoria) - categoryOrder.get(b.categoria) ||
+            a.orden - b.orden
+        );
+
+        if (menu.length === 0) {
+            throw new Error("No hay productos disponibles en el menú.");
+        }
+
+
+        // 5. Mostrar categorías y productos
+        renderCategories();
         renderMenu();
+
+        console.log("Menú cargado desde Supabase:", menu.length, "productos");
 
     } catch (error) {
 
-        console.error("Error al cargar el menú:", error);
+        console.error("Error al cargar el menú desde Supabase:", error);
 
         menuContainer.innerHTML = `
             <div class="error-message">
@@ -179,6 +233,7 @@ async function loadMenu() {
     }
 
 }
+
 
 
 /* =====================================
