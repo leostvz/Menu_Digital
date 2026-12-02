@@ -23,8 +23,10 @@ const supabaseClient = window.supabase.createClient(
 let WHATSAPP_NUMBER = "";
 let RESTAURANT_NAME = "";
 
-// Restaurante que queremos mostrar
-const RESTAURANT_SLUG = "la-mesa";
+// Identificar el restaurante desde la URL
+const urlParams = new URLSearchParams(window.location.search);
+
+const RESTAURANT_SLUG = urlParams.get("r") || "la-mesa";
 
 // Moneda utilizada
 const CURRENCY = "UYU";
