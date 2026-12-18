@@ -1,0 +1,190 @@
+/* =========================================
+   MENÚ DIGITAL - PANEL DE ADMINISTRACIÓN
+   ========================================= */
+
+:root {
+    --admin-bg: #f4f5f3;
+    --admin-card: #ffffff;
+    --admin-primary: #243b2e;
+    --admin-primary-hover: #1b2e23;
+    --admin-accent: #c87950;
+    --admin-text: #252925;
+    --admin-muted: #777e78;
+    --admin-border: #e3e7e2;
+    --admin-error: #b42318;
+    --admin-radius: 14px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--admin-bg);
+    color: var(--admin-text);
+    min-height: 100vh;
+}
+
+.admin-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--admin-card);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    padding: 42px 36px;
+    box-shadow: 0 12px 40px rgba(30, 45, 35, 0.07);
+}
+
+.login-brand {
+    text-align: center;
+    margin-bottom: 38px;
+}
+
+.brand-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--admin-primary);
+    color: #ffffff;
+    border-radius: 15px;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.login-brand h1 {
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.login-brand p {
+    margin-top: 6px;
+    color: var(--admin-muted);
+    font-size: 13px;
+}
+
+.login-heading {
+    margin-bottom: 26px;
+}
+
+.login-heading h2 {
+    font-size: 22px;
+    margin-bottom: 8px;
+}
+
+.login-heading p {
+    color: var(--admin-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form-group input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+    color: var(--admin-text);
+    background: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus {
+    border-color: var(--admin-primary);
+    box-shadow: 0 0 0 3px rgba(36, 59, 46, 0.10);
+}
+
+.form-group input::placeholder {
+    color: #a4aaa5;
+}
+
+#login-button {
+    width: 100%;
+    height: 49px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 8px;
+    background: var(--admin-primary);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+#login-button:hover {
+    background: var(--admin-primary-hover);
+}
+
+#login-button:active {
+    transform: scale(0.99);
+}
+
+#login-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.login-error {
+    margin-bottom: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #fef3f2;
+    color: var(--admin-error);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.login-error[hidden] {
+    display: none;
+}
+
+.login-footer {
+    margin-top: 30px;
+    text-align: center;
+    color: var(--admin-muted);
+    font-size: 12px;
+}
+
+/* Adaptación a móviles */
+
+@media (max-width: 480px) {
+    .admin-container {
+        padding: 16px;
+    }
+
+    .login-card {
+        padding: 34px 24px;
+    }
+
+    .login-brand {
+        margin-bottom: 32px;
+    }
+}
