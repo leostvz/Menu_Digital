@@ -6,7 +6,7 @@
 // Utilizar los mismos datos que en app.js.
 
 const SUPABASE_URL = "https://bmmjkwuolwhrbmnsncws.supabase.co";
-const SUPABASE_KEY = "PEGAR_AQUI_TU_PUBLISHABLE_KEY";
+const SUPABASE_KEY = "sb_publishable_MH-iXcjRXDMPrdxz4N0mBw_OteOKx7w";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
