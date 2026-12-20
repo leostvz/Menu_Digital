@@ -1,26 +1,26 @@
 // =========================================
-// MENÚ DIGITAL - AUTENTICACIÓN DEL PANEL
+// MENÚ DIGITAL - PANEL DE ADMINISTRACIÓN
 // =========================================
 
-// CONFIGURACIÓN DE SUPABASE
-// Utilizar los mismos datos que en app.js.
-
 const SUPABASE_URL = "https://bmmjkwuolwhrbmnsncws.supabase.co";
-const SUPABASE_KEY = "sb_publishable_MH-iXcjRXDMPrdxz4N0mBw_OteOKx7w";
+const SUPABASE_KEY = "PEGAR_AQUI_TU_PUBLISHABLE_KEY";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
 
-// ELEMENTOS DEL DOM
+// Elementos principales
 
 const loginForm = document.getElementById("login-form");
 const loginButton = document.getElementById("login-button");
 const loginError = document.getElementById("login-error");
 
+let currentUser = null;
+let userRestaurants = [];
+
 // =========================================
-// MOSTRAR ERRORES
+// MENSAJES
 // =========================================
 
 function showError(message) {
@@ -34,10 +34,10 @@ function hideError() {
 }
 
 // =========================================
-// VERIFICAR MEMBRESÍAS
+// OBTENER RESTAURANTES DEL USUARIO
 // =========================================
 
-async function checkUserAccess(user) {
+async function getUserRestaurants(userId) {
 
     const { data, error } = await supabaseClient
         .from("restaurant_members")
@@ -46,22 +46,154 @@ async function checkUserAccess(user) {
             role,
             restaurants (
                 name,
-                slug
+                slug,
+                primary_color,
+                secondary_color
             )
         `)
-        .eq("user_id", user.id);
+        .eq("user_id", userId);
 
-    if (error) {
-        throw error;
-    }
+    if (error) throw error;
 
     if (!data || data.length === 0) {
-        throw new Error(
-            "Tu usuario no tiene acceso a ningún restaurante."
-        );
+        throw new Error("Tu usuario no tiene restaurantes asignados.");
     }
 
     return data;
+}
+
+// =========================================
+// MOSTRAR DASHBOARD
+// =========================================
+
+function renderDashboard() {
+
+    const restaurantOptions = userRestaurants.map((item, index) => `
+        <option value="${index}">
+            ${item.restaurants.name}
+        </option>
+    `).join("");
+
+    loginForm.innerHTML = `
+        <div class="dashboard">
+
+            <div class="dashboard-header">
+                <div>
+                    <h2>Panel de administración</h2>
+                    <p>Seleccioná el restaurante que querés administrar.</p>
+                </div>
+
+                <button type="button" id="logout-button">
+                    Cerrar sesión
+                </button>
+            </div>
+
+            <div class="restaurant-selector">
+                <label for="restaurant-select">
+                    Mis restaurantes
+                </label>
+
+                <select id="restaurant-select">
+                    ${restaurantOptions}
+                </select>
+            </div>
+
+            <div id="restaurant-dashboard"></div>
+
+        </div>
+    `;
+
+    document.getElementById("restaurant-select")
+        .addEventListener("change", function() {
+            loadRestaurantDashboard(Number(this.value));
+        });
+
+    document.getElementById("logout-button")
+        .addEventListener("click", logout);
+
+    loadRestaurantDashboard(0);
+}
+
+// =========================================
+// CARGAR DATOS DEL RESTAURANTE
+// =========================================
+
+async function loadRestaurantDashboard(index) {
+
+    const container = document.getElementById("restaurant-dashboard");
+    const membership = userRestaurants[index];
+
+    if (!membership) return;
+
+    const restaurant = membership.restaurants;
+
+    container.innerHTML = "<p>Cargando información...</p>";
+
+    try {
+
+        const { count: productsCount, error: productsError } =
+            await supabaseClient
+                .from("products")
+                .select("*", { count: "exact", head: true })
+                .eq("restaurant_id", membership.restaurant_id);
+
+        if (productsError) throw productsError;
+
+        const { count: categoriesCount, error: categoriesError } =
+            await supabaseClient
+                .from("categories")
+                .select("*", { count: "exact", head: true })
+                .eq("restaurant_id", membership.restaurant_id);
+
+        if (categoriesError) throw categoriesError;
+
+        container.innerHTML = `
+            <div class="restaurant-welcome">
+                <h3>${restaurant.name}</h3>
+                <p>Tu rol: ${membership.role}</p>
+                <p>Dirección pública del menú:</p>
+                <a href="/?r=${encodeURIComponent(restaurant.slug)}" target="_blank">
+                    Ver menú
+                </a>
+            </div>
+
+            <div class="dashboard-stats">
+
+                <div class="stat-card">
+                    <span>Productos</span>
+                    <strong>${productsCount ?? 0}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Categorías</span>
+                    <strong>${categoriesCount ?? 0}</strong>
+                </div>
+
+            </div>
+        `;
+
+        // Aplicar colores del restaurante seleccionado.
+
+        document.documentElement.style.setProperty(
+            "--admin-primary",
+            restaurant.primary_color || "#243b2e"
+        );
+
+        document.documentElement.style.setProperty(
+            "--admin-accent",
+            restaurant.secondary_color || "#c87950"
+        );
+
+    } catch (error) {
+
+        console.error("Error al cargar el restaurante:", error);
+
+        container.innerHTML = `
+            <p class="login-error">
+                No pudimos cargar los datos del restaurante.
+            </p>
+        `;
+    }
 }
 
 // =========================================
@@ -71,7 +203,6 @@ async function checkUserAccess(user) {
 loginForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
-
     hideError();
 
     const email = document.getElementById("email").value.trim();
@@ -82,59 +213,23 @@ loginForm.addEventListener("submit", async function(event) {
 
     try {
 
-        const { data, error } = await supabaseClient.auth.signInWithPassword({
-            email,
-            password
-        });
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+                email,
+                password
+            });
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
-        const user = data.user;
+        currentUser = data.user;
 
-        if (!user) {
-            throw new Error("No se pudo identificar al usuario.");
-        }
+        userRestaurants = await getUserRestaurants(currentUser.id);
 
-        // Verificar que el usuario tenga al menos una membresía.
-
-        const memberships = await checkUserAccess(user);
-
-        // Mostrar confirmación temporal.
-        // El panel principal se incorporará en la siguiente etapa.
-
-        loginForm.innerHTML = `
-            <div class="login-success">
-                <h2>¡Bienvenido!</h2>
-                <p>Sesión iniciada correctamente.</p>
-
-                <h3>Tus restaurantes</h3>
-
-                <ul>
-                    ${memberships.map(item => `
-                        <li>
-                            <strong>${item.restaurants.name}</strong>
-                            <span>Rol: ${item.role}</span>
-                        </li>
-                    `).join("")}
-                </ul>
-
-                <button type="button" id="logout-button">
-                    Cerrar sesión
-                </button>
-            </div>
-        `;
-
-        document.getElementById("logout-button")
-            .addEventListener("click", logout);
+        renderDashboard();
 
     } catch (error) {
 
         console.error("Error de autenticación:", error);
-
-        // Si el inicio de sesión fue válido pero falló
-        // la comprobación de acceso, cerrar la sesión.
 
         await supabaseClient.auth.signOut();
 
@@ -148,9 +243,7 @@ loginForm.addEventListener("submit", async function(event) {
 
         loginButton.disabled = false;
         loginButton.textContent = "Iniciar sesión";
-
     }
-
 });
 
 // =========================================
