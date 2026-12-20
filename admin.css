@@ -28,6 +28,8 @@ body {
     min-height: 100vh;
 }
 
+/* CONTENEDOR GENERAL */
+
 .admin-container {
     min-height: 100vh;
     display: flex;
@@ -38,13 +40,15 @@ body {
 
 .login-card {
     width: 100%;
-    max-width: 420px;
+    max-width: 520px;
     background: var(--admin-card);
     border: 1px solid var(--admin-border);
     border-radius: var(--admin-radius);
     padding: 42px 36px;
     box-shadow: 0 12px 40px rgba(30, 45, 35, 0.07);
 }
+
+/* MARCA */
 
 .login-brand {
     text-align: center;
@@ -76,6 +80,8 @@ body {
     color: var(--admin-muted);
     font-size: 13px;
 }
+
+/* LOGIN */
 
 .login-heading {
     margin-bottom: 26px;
@@ -113,16 +119,11 @@ body {
     font-size: 14px;
     color: var(--admin-text);
     background: #ffffff;
-    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .form-group input:focus {
     border-color: var(--admin-primary);
     box-shadow: 0 0 0 3px rgba(36, 59, 46, 0.10);
-}
-
-.form-group input::placeholder {
-    color: #a4aaa5;
 }
 
 #login-button {
@@ -136,21 +137,18 @@ body {
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s, transform 0.2s;
 }
 
 #login-button:hover {
     background: var(--admin-primary-hover);
 }
 
-#login-button:active {
-    transform: scale(0.99);
-}
-
 #login-button:disabled {
     opacity: 0.65;
     cursor: wait;
 }
+
+/* ERRORES */
 
 .login-error {
     margin-bottom: 16px;
@@ -166,6 +164,143 @@ body {
     display: none;
 }
 
+/* DASHBOARD */
+
+.dashboard {
+    width: 100%;
+}
+
+.dashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.dashboard-header h2 {
+    font-size: 23px;
+    margin-bottom: 7px;
+}
+
+.dashboard-header p {
+    color: var(--admin-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#logout-button {
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    padding: 11px 16px;
+    background: #ffffff;
+    color: var(--admin-text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#logout-button:hover {
+    background: var(--admin-bg);
+}
+
+/* SELECTOR DE RESTAURANTES */
+
+.restaurant-selector {
+    margin: 28px 0;
+}
+
+.restaurant-selector label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.restaurant-selector select {
+    width: 100%;
+    height: 52px;
+    padding: 0 15px;
+    border: 1px solid var(--admin-border);
+    border-radius: 9px;
+    background: #ffffff;
+    color: var(--admin-text);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+}
+
+.restaurant-selector select:focus {
+    border-color: var(--admin-primary);
+}
+
+/* INFORMACIÓN DEL RESTAURANTE */
+
+.restaurant-welcome {
+    padding: 24px;
+    border-radius: 12px;
+    background: #f8f9f7;
+    border: 1px solid var(--admin-border);
+    margin-bottom: 22px;
+}
+
+.restaurant-welcome h3 {
+    font-size: 20px;
+    margin-bottom: 8px;
+}
+
+.restaurant-welcome p {
+    color: var(--admin-muted);
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.restaurant-welcome a {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--admin-primary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.restaurant-welcome a:hover {
+    text-decoration: underline;
+}
+
+/* ESTADÍSTICAS */
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.stat-card {
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+}
+
+.stat-card span {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--admin-muted);
+    font-size: 13px;
+}
+
+.stat-card strong {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--admin-primary);
+}
+
+/* PIE */
+
 .login-footer {
     margin-top: 30px;
     text-align: center;
@@ -173,18 +308,38 @@ body {
     font-size: 12px;
 }
 
-/* Adaptación a móviles */
+/* RESPONSIVE */
 
-@media (max-width: 480px) {
+@media (max-width: 600px) {
+
     .admin-container {
-        padding: 16px;
+        padding: 14px;
+        align-items: flex-start;
     }
 
     .login-card {
-        padding: 34px 24px;
+        padding: 28px 22px;
     }
 
-    .login-brand {
-        margin-bottom: 32px;
+    .dashboard-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #logout-button {
+        width: 100%;
+    }
+
+    .dashboard-stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 18px 14px;
+    }
+
+    .stat-card strong {
+        font-size: 27px;
     }
 }
