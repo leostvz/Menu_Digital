@@ -1,3 +1,4 @@
+
 // =========================================
 // MENÚ DIGITAL - PANEL DE ADMINISTRACIÓN
 // =========================================
@@ -17,6 +18,7 @@ const loginError = document.getElementById("login-error");
 let currentUser = null;
 let userRestaurants = [];
 let currentRestaurantIndex = 0;
+let currentCategories = [];
 
 // =========================================
 // UTILIDADES
@@ -47,6 +49,7 @@ function safeImageURL(url) {
 
     try {
         const parsed = new URL(url);
+
         if (parsed.protocol === "https:" || parsed.protocol === "http:") {
             return parsed.href;
         }
@@ -66,7 +69,7 @@ function formatPrice(price) {
 }
 
 // =========================================
-// OBTENER RESTAURANTES DEL USUARIO
+// OBTENER RESTAURANTES
 // =========================================
 
 async function getUserRestaurants(userId) {
@@ -145,7 +148,7 @@ function renderDashboard() {
 }
 
 // =========================================
-// CARGAR DATOS DEL RESTAURANTE
+// CARGAR RESTAURANTE
 // =========================================
 
 async function loadRestaurantDashboard(index) {
@@ -192,7 +195,8 @@ async function loadRestaurantDashboard(index) {
                 <h3>${escapeHTML(restaurant.name)}</h3>
                 <p>Tu rol: ${escapeHTML(membership.role)}</p>
                 <p>Dirección pública del menú:</p>
-                <a href="/?r=${encodeURIComponent(restaurant.slug)}" target="_blank" rel="noopener">
+                <a href="/?r=${encodeURIComponent(restaurant.slug)}"
+                   target="_blank" rel="noopener">
                     Ver menú
                 </a>
             </div>
@@ -210,18 +214,29 @@ async function loadRestaurantDashboard(index) {
             </div>
 
             <section class="products-section">
+
                 <div class="section-heading">
                     <div>
                         <h3>Productos</h3>
                         <p>Administrá los productos de tu restaurante.</p>
                     </div>
+
+                    <button type="button" id="add-product-button">
+                        + Agregar producto
+                    </button>
                 </div>
+
+                <div id="product-form-container"></div>
 
                 <div id="products-list" class="products-grid">
                     <p>Cargando productos...</p>
                 </div>
+
             </section>
         `;
+
+        document.getElementById("add-product-button")
+            .addEventListener("click", () => openProductForm());
 
         await loadProducts(membership.restaurant_id);
 
@@ -238,7 +253,7 @@ async function loadRestaurantDashboard(index) {
 }
 
 // =========================================
-// CARGAR PRODUCTOS
+// CARGAR CATEGORÍAS Y PRODUCTOS
 // =========================================
 
 async function loadProducts(restaurantId) {
@@ -248,13 +263,16 @@ async function loadProducts(restaurantId) {
     const { data: categories, error: categoriesError } =
         await supabaseClient
             .from("categories")
-            .select("id, name")
-            .eq("restaurant_id", restaurantId);
+            .select("id, name, is_active")
+            .eq("restaurant_id", restaurantId)
+            .order("sort_order", { ascending: true });
 
     if (categoriesError) throw categoriesError;
 
+    currentCategories = categories || [];
+
     const categoryNames = new Map(
-        (categories || []).map(category => [
+        currentCategories.map(category => [
             category.id,
             category.name
         ])
@@ -335,14 +353,22 @@ async function loadProducts(restaurantId) {
                     </div>
 
                     <div class="product-actions">
+
+                        <button
+                            type="button"
+                            class="edit-product-button"
+                            data-product-id="${escapeHTML(product.id)}">
+                            Editar
+                        </button>
+
                         <button
                             type="button"
                             class="delete-product-button"
                             data-product-id="${escapeHTML(product.id)}"
-                            data-product-name="${escapeHTML(product.name)}"
-                        >
+                            data-product-name="${escapeHTML(product.name)}">
                             Eliminar
                         </button>
+
                     </div>
 
                 </div>
@@ -352,22 +378,308 @@ async function loadProducts(restaurantId) {
 
     }).join("");
 
-    // Asociar acciones de eliminación.
+    productsContainer
+        .querySelectorAll(".edit-product-button")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                openProductForm(button.dataset.productId);
+            });
+        });
 
     productsContainer
         .querySelectorAll(".delete-product-button")
         .forEach(button => {
-
-            button.addEventListener("click", function() {
-
+            button.addEventListener("click", () => {
                 deleteProduct(
-                    this.dataset.productId,
-                    this.dataset.productName
+                    button.dataset.productId,
+                    button.dataset.productName
                 );
-
             });
-
         });
+}
+
+// =========================================
+// ABRIR FORMULARIO DE PRODUCTO
+// =========================================
+
+async function openProductForm(productId = null) {
+
+    const container = document.getElementById("product-form-container");
+
+    const membership = userRestaurants[currentRestaurantIndex];
+
+    if (!membership) return;
+
+    if (!currentCategories.length) {
+        alert("Primero necesitás crear al menos una categoría.");
+        return;
+    }
+
+    let product = null;
+
+    if (productId) {
+
+        const { data, error } = await supabaseClient
+            .from("products")
+            .select("*")
+            .eq("id", productId)
+            .eq("restaurant_id", membership.restaurant_id)
+            .single();
+
+        if (error) {
+            console.error("Error al recuperar producto:", error);
+            alert("No pudimos recuperar los datos del producto.");
+            return;
+        }
+
+        product = data;
+    }
+
+    const categoryOptions = currentCategories.map(category => `
+        <option
+            value="${escapeHTML(category.id)}"
+            ${product?.category_id === category.id ? "selected" : ""}
+            ${!category.is_active && product?.category_id !== category.id ? "disabled" : ""}
+        >
+            ${escapeHTML(category.name)}${category.is_active ? "" : " (inactiva)"}
+        </option>
+    `).join("");
+
+    container.innerHTML = `
+        <form id="product-form" class="product-form">
+
+            <div class="product-form-header">
+                <h3>${product ? "Editar producto" : "Nuevo producto"}</h3>
+
+                <button type="button" id="cancel-product-form">
+                    Cancelar
+                </button>
+            </div>
+
+            <div class="form-group">
+                <label for="product-name">Nombre del producto *</label>
+                <input
+                    type="text"
+                    id="product-name"
+                    maxlength="150"
+                    required
+                    value="${escapeHTML(product?.name || "")}"
+                    placeholder="Ej. Pizza muzzarella"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="product-description">Descripción</label>
+                <textarea
+                    id="product-description"
+                    rows="3"
+                    maxlength="1000"
+                    placeholder="Descripción del producto..."
+                >${escapeHTML(product?.description || "")}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="product-price">Precio en pesos uruguayos *</label>
+                <input
+                    type="number"
+                    id="product-price"
+                    min="0"
+                    step="0.01"
+                    required
+                    value="${product ? escapeHTML(product.price) : ""}"
+                    placeholder="450"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="product-category">Categoría *</label>
+                <select id="product-category" required>
+                    ${categoryOptions}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="product-image">URL de la imagen</label>
+                <input
+                    type="url"
+                    id="product-image"
+                    placeholder="https://..."
+                    value="${escapeHTML(product?.image_path || "")}"
+                >
+                <p class="form-help">
+                    Pegá la dirección pública de la imagen.
+                </p>
+            </div>
+
+            <div class="product-image-preview">
+                <img
+                    id="product-image-preview"
+                    src="${escapeHTML(safeImageURL(product?.image_path))}"
+                    alt="Vista previa del producto"
+                >
+            </div>
+
+            <div class="product-checkboxes">
+
+                <label>
+                    <input
+                        type="checkbox"
+                        id="product-available"
+                        ${product?.is_available !== false ? "checked" : ""}
+                    >
+                    Disponible
+                </label>
+
+                <label>
+                    <input
+                        type="checkbox"
+                        id="product-published"
+                        ${product?.is_published !== false ? "checked" : ""}
+                    >
+                    Publicado en el menú
+                </label>
+
+            </div>
+
+            <div id="product-form-error" class="login-error" hidden></div>
+
+            <button type="submit" id="save-product-button">
+                ${product ? "Guardar cambios" : "Crear producto"}
+            </button>
+
+        </form>
+    `;
+
+    const form = document.getElementById("product-form");
+    const imageInput = document.getElementById("product-image");
+    const imagePreview = document.getElementById("product-image-preview");
+
+    document.getElementById("cancel-product-form")
+        .addEventListener("click", () => {
+            container.innerHTML = "";
+        });
+
+    imageInput.addEventListener("input", () => {
+        imagePreview.src = safeImageURL(imageInput.value.trim());
+    });
+
+    form.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        const saveButton = document.getElementById("save-product-button");
+        const errorBox = document.getElementById("product-form-error");
+
+        errorBox.hidden = true;
+
+        const name = document.getElementById("product-name").value.trim();
+        const description = document.getElementById("product-description").value.trim();
+        const price = Number(document.getElementById("product-price").value);
+        const categoryId = document.getElementById("product-category").value;
+        const imagePath = document.getElementById("product-image").value.trim();
+        const isAvailable = document.getElementById("product-available").checked;
+        const isPublished = document.getElementById("product-published").checked;
+
+        if (!name) {
+            errorBox.textContent = "Ingresá el nombre del producto.";
+            errorBox.hidden = false;
+            return;
+        }
+
+        if (!Number.isFinite(price) || price < 0) {
+            errorBox.textContent = "Ingresá un precio válido.";
+            errorBox.hidden = false;
+            return;
+        }
+
+        if (imagePath && !/^https?:\/\//i.test(imagePath)) {
+            errorBox.textContent = "La imagen debe tener una URL HTTP o HTTPS válida.";
+            errorBox.hidden = false;
+            return;
+        }
+
+        if (!currentCategories.some(category => category.id === categoryId)) {
+            errorBox.textContent = "Seleccioná una categoría válida.";
+            errorBox.hidden = false;
+            return;
+        }
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Guardando...";
+
+        const productData = {
+            restaurant_id: membership.restaurant_id,
+            category_id: categoryId,
+            name,
+            description,
+            price,
+            image_path: imagePath || null,
+            is_available: isAvailable,
+            is_published: isPublished
+        };
+
+        try {
+
+            let error;
+
+            if (product) {
+
+                ({ error } = await supabaseClient
+                    .from("products")
+                    .update(productData)
+                    .eq("id", product.id)
+                    .eq("restaurant_id", membership.restaurant_id));
+
+            } else {
+
+                const { data: existingProducts, error: orderError } =
+                    await supabaseClient
+                        .from("products")
+                        .select("sort_order")
+                        .eq("restaurant_id", membership.restaurant_id)
+                        .order("sort_order", { ascending: false })
+                        .limit(1);
+
+                if (orderError) throw orderError;
+
+                const nextOrder = existingProducts?.length
+                    ? (existingProducts[0].sort_order || 0) + 1
+                    : 1;
+
+                productData.sort_order = nextOrder;
+
+                ({ error } = await supabaseClient
+                    .from("products")
+                    .insert(productData));
+            }
+
+            if (error) throw error;
+
+            container.innerHTML = "";
+
+            await loadRestaurantDashboard(currentRestaurantIndex);
+
+            alert(product
+                ? "Producto actualizado correctamente."
+                : "Producto creado correctamente."
+            );
+
+        } catch (error) {
+
+            console.error("Error al guardar producto:", error);
+
+            errorBox.textContent =
+                error.message || "No pudimos guardar el producto.";
+
+            errorBox.hidden = false;
+
+            saveButton.disabled = false;
+            saveButton.textContent = product
+                ? "Guardar cambios"
+                : "Crear producto";
+        }
+
+    });
 }
 
 // =========================================
@@ -391,17 +703,14 @@ async function deleteProduct(productId, productName) {
         .eq("restaurant_id", membership.restaurant_id);
 
     if (error) {
-
         console.error("Error al eliminar producto:", error);
-
         alert("No se pudo eliminar el producto. Verificá tus permisos.");
-
         return;
     }
 
-    alert("Producto eliminado correctamente.");
-
     await loadRestaurantDashboard(currentRestaurantIndex);
+
+    alert("Producto eliminado correctamente.");
 }
 
 // =========================================
