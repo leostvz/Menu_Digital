@@ -404,7 +404,7 @@ async function loadProducts(restaurantId) {
 // =========================================
 
 async function openProductForm(productId = null) {
-
+alert("Entró en openProductForm. ID recibido: " + productId);
     const container = document.getElementById("product-form-container");
 
     const membership = userRestaurants[currentRestaurantIndex];
