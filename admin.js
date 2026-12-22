@@ -378,13 +378,14 @@ async function loadProducts(restaurantId) {
 
     }).join("");
 
-    productsContainer
-        .querySelectorAll(".edit-product-button")
-        .forEach(button => {
-            button.addEventListener("click", () => {
-                openProductForm(button.dataset.productId);
-            });
+   productsContainer
+    .querySelectorAll(".edit-product-button")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            alert("Clic detectado. ID: " + button.dataset.productId);
+            openProductForm(button.dataset.productId);
         });
+    });
 
     productsContainer
         .querySelectorAll(".delete-product-button")
