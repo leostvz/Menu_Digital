@@ -446,7 +446,7 @@ async function openProductForm(productId = null) {
     `).join("");
 
     container.innerHTML = `
-        <form id="product-form" class="product-form">
+        <div id="product-form" class="product-form">
 
             <div class="product-form-header">
                 <h3>${product ? "Editar producto" : "Nuevo producto"}</h3>
@@ -543,11 +543,11 @@ async function openProductForm(productId = null) {
 
             <div id="product-form-error" class="login-error" hidden></div>
 
-            <button type="submit" id="save-product-button">
+            <button type="button" id="save-product-button">
                 ${product ? "Guardar cambios" : "Crear producto"}
             </button>
 
-        </form>
+        </div>
     `;
 
     const form = document.getElementById("product-form");
@@ -563,9 +563,8 @@ async function openProductForm(productId = null) {
         imagePreview.src = safeImageURL(imageInput.value.trim());
     });
 
-    form.addEventListener("submit", async event => {
-
-        event.preventDefault();
+  document.getElementById("save-product-button")
+    .addEventListener("click", async () => {
 
         const saveButton = document.getElementById("save-product-button");
         const errorBox = document.getElementById("product-form-error");
