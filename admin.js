@@ -555,7 +555,10 @@ alert("Voy a consultar el producto en Supabase");
 
         </div>
     `;
-
+container.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+});
     const form = document.getElementById("product-form");
     const imageInput = document.getElementById("product-image");
     const imagePreview = document.getElementById("product-image-preview");
