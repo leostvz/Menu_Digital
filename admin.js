@@ -382,7 +382,6 @@ async function loadProducts(restaurantId) {
     .querySelectorAll(".edit-product-button")
     .forEach(button => {
         button.addEventListener("click", () => {
-            alert("Clic detectado. ID: " + button.dataset.productId);
             openProductForm(button.dataset.productId);
         });
     });
