@@ -419,7 +419,7 @@ alert("Entró en openProductForm. ID recibido: " + productId);
     let product = null;
 
     if (productId) {
-
+alert("Voy a consultar el producto en Supabase");
         const { data, error } = await supabaseClient
             .from("products")
             .select("*")
