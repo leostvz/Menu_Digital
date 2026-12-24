@@ -404,9 +404,9 @@ async function loadProducts(restaurantId) {
 // =========================================
 
 async function openProductForm(productId = null) {
-alert("Entró en openProductForm. ID recibido: " + productId);
+
     const container = document.getElementById("product-form-container");
-alert("Contenedor encontrado: " + !!container);
+
     const membership = userRestaurants[currentRestaurantIndex];
 
     if (!membership) return;
@@ -419,18 +419,13 @@ alert("Contenedor encontrado: " + !!container);
     let product = null;
 
     if (productId) {
-alert("Voy a consultar el producto en Supabase");
+
         const { data, error } = await supabaseClient
             .from("products")
             .select("*")
             .eq("id", productId)
             .eq("restaurant_id", membership.restaurant_id)
             .single();
-        alert("Respuesta Supabase: " + JSON.stringify({
-    error: error?.message,
-    productoEncontrado: !!data,
-    nombre: data?.name
-}));
 
         if (error) {
             console.error("Error al recuperar producto:", error);
