@@ -426,6 +426,11 @@ alert("Voy a consultar el producto en Supabase");
             .eq("id", productId)
             .eq("restaurant_id", membership.restaurant_id)
             .single();
+        alert("Respuesta Supabase: " + JSON.stringify({
+    error: error?.message,
+    productoEncontrado: !!data,
+    nombre: data?.name
+}));
 
         if (error) {
             console.error("Error al recuperar producto:", error);
