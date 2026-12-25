@@ -860,3 +860,76 @@ body {
         padding: 22px 18px;
     }
 }
+
+
+/* =========================================
+   REFINAMIENTO VISUAL DEL DASHBOARD
+   ========================================= */
+
+/* Encabezado de marca */
+.login-brand {
+    margin-bottom: 30px;
+}
+
+/* Encabezado administrativo */
+.dashboard-header {
+    padding-bottom: 22px;
+}
+
+/* Estadísticas más compactas */
+.dashboard-stats {
+    gap: 18px;
+}
+
+.stat-card {
+    padding: 18px 24px;
+}
+
+.stat-card span {
+    margin-bottom: 6px;
+}
+
+.stat-card strong {
+    font-size: 28px;
+}
+
+/* Bienvenida del restaurante */
+.restaurant-welcome {
+    padding: 22px 26px;
+}
+
+/* Imágenes uniformes */
+.product-image {
+    aspect-ratio: 4 / 3;
+}
+
+/* Tarjetas de productos */
+.product-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.product-card-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.product-actions {
+    margin-top: auto;
+}
+
+/* Ajustes mobile */
+@media (max-width: 600px) {
+    .stat-card {
+        padding: 16px;
+    }
+
+    .stat-card strong {
+        font-size: 25px;
+    }
+
+    .restaurant-welcome {
+        padding: 18px;
+    }
+}
