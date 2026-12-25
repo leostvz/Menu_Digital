@@ -841,3 +841,22 @@ body {
     }
 
 }
+
+
+/* =========================================
+   AMPLIAR CONTENEDOR DEL DASHBOARD
+   ========================================= */
+
+.login-card:has(.dashboard) {
+    width: 100%;
+    max-width: 1480px;
+    padding: clamp(28px, 3vw, 48px);
+    margin: 0 auto;
+}
+
+/* Ajustes para pantallas pequeñas */
+@media (max-width: 600px) {
+    .login-card:has(.dashboard) {
+        padding: 22px 18px;
+    }
+}
