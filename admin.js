@@ -211,7 +211,28 @@ async function loadRestaurantDashboard(index) {
                     <span>Categorías</span>
                     <strong>${categoriesCount ?? 0}</strong>
                 </div>
-            </div>
+                       </div>
+
+            <section class="categories-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h3>Categorías</h3>
+                        <p>Organizá los productos de tu restaurante.</p>
+                    </div>
+
+                    <button type="button" id="add-category-button">
+                        + Agregar categoría
+                    </button>
+                </div>
+
+                <div id="category-form-container"></div>
+
+                <div id="categories-list" class="categories-list">
+                    <p>Cargando categorías...</p>
+                </div>
+
+            </section>
 
             <section class="products-section">
 
@@ -235,10 +256,15 @@ async function loadRestaurantDashboard(index) {
             </section>
         `;
 
-        document.getElementById("add-product-button")
+                document.getElementById("add-product-button")
             .addEventListener("click", () => openProductForm());
 
-        await loadProducts(membership.restaurant_id);
+        document.getElementById("add-category-button")
+    .addEventListener("click", () => openCategoryForm());
+
+await loadCategories(membership.restaurant_id);
+
+await loadProducts(membership.restaurant_id);
 
     } catch (error) {
 
@@ -396,6 +422,267 @@ async function loadProducts(restaurantId) {
                 );
             });
         });
+}
+
+// =========================================
+// GESTIÓN DE CATEGORÍAS
+// =========================================
+
+async function loadCategories(restaurantId) {
+
+    const container = document.getElementById("categories-list");
+    if (!container) return;
+
+    const { data: categories, error } = await supabaseClient
+        .from("categories")
+        .select("id, name, is_active, sort_order")
+        .eq("restaurant_id", restaurantId)
+        .order("sort_order", { ascending: true });
+
+    if (error) {
+        console.error("Error al cargar categorías:", error);
+        container.innerHTML = "<p>No pudimos cargar las categorías.</p>";
+        return;
+    }
+
+    currentCategories = categories || [];
+
+    const { data: products, error: productsError } = await supabaseClient
+        .from("products")
+        .select("category_id")
+        .eq("restaurant_id", restaurantId);
+
+    if (productsError) throw productsError;
+
+    const productCounts = {};
+
+    (products || []).forEach(product => {
+        productCounts[product.category_id] =
+            (productCounts[product.category_id] || 0) + 1;
+    });
+
+    if (!currentCategories.length) {
+        container.innerHTML = "<p>Todavía no hay categorías.</p>";
+        return;
+    }
+
+    container.innerHTML = currentCategories.map(category => `
+        <article class="category-card">
+
+            <div class="category-card-info">
+                <h4>${escapeHTML(category.name)}</h4>
+
+                <p>
+                    ${productCounts[category.id] || 0} productos
+                    · ${category.is_active ? "Activa" : "Inactiva"}
+                </p>
+            </div>
+
+            <div class="category-card-actions">
+
+                <button
+                    type="button"
+                    class="edit-category-button"
+                    data-category-id="${escapeHTML(category.id)}">
+                    Editar
+                </button>
+
+                <button
+                    type="button"
+                    class="toggle-category-button"
+                    data-category-id="${escapeHTML(category.id)}"
+                    data-active="${category.is_active}">
+                    ${category.is_active ? "Desactivar" : "Activar"}
+                </button>
+
+            </div>
+
+        </article>
+    `).join("");
+
+    container.querySelectorAll(".edit-category-button")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                openCategoryForm(button.dataset.categoryId);
+            });
+        });
+
+    container.querySelectorAll(".toggle-category-button")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                toggleCategory(
+                    button.dataset.categoryId,
+                    button.dataset.active === "true"
+                );
+            });
+        });
+}
+
+
+// =========================================
+// FORMULARIO DE CATEGORÍA
+// =========================================
+
+function openCategoryForm(categoryId = null) {
+
+    const container = document.getElementById("category-form-container");
+
+    const category = categoryId
+        ? currentCategories.find(item => item.id === categoryId)
+        : null;
+
+    if (categoryId && !category) return;
+
+    container.innerHTML = `
+        <div class="category-form">
+
+            <div class="product-form-header">
+                <h3>${category ? "Editar categoría" : "Nueva categoría"}</h3>
+
+                <button type="button" id="cancel-category-form">
+                    Cancelar
+                </button>
+            </div>
+
+            <div class="form-group">
+                <label for="category-name">Nombre de la categoría *</label>
+
+                <input
+                    type="text"
+                    id="category-name"
+                    maxlength="100"
+                    required
+                    value="${escapeHTML(category?.name || "")}"
+                    placeholder="Ej. Entradas">
+            </div>
+
+            <div id="category-form-error" class="login-error" hidden></div>
+
+            <button type="button" id="save-category-button">
+                ${category ? "Guardar cambios" : "Crear categoría"}
+            </button>
+
+        </div>
+    `;
+
+    container.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    document.getElementById("cancel-category-form")
+        .addEventListener("click", () => {
+            container.innerHTML = "";
+        });
+
+    document.getElementById("save-category-button")
+        .addEventListener("click", async () => {
+
+            const name = document.getElementById("category-name").value.trim();
+            const errorBox = document.getElementById("category-form-error");
+            const saveButton = document.getElementById("save-category-button");
+
+            errorBox.hidden = true;
+
+            if (!name) {
+                errorBox.textContent = "Ingresá el nombre de la categoría.";
+                errorBox.hidden = false;
+                return;
+            }
+
+            const membership = userRestaurants[currentRestaurantIndex];
+
+            const categoryData = {
+                name: name
+            };
+
+            saveButton.disabled = true;
+            saveButton.textContent = "Guardando...";
+
+            try {
+
+                let error;
+
+                if (category) {
+
+                    ({ error } = await supabaseClient
+                        .from("categories")
+                        .update(categoryData)
+                        .eq("id", category.id)
+                        .eq("restaurant_id", membership.restaurant_id));
+
+                } else {
+
+                    const nextOrder = currentCategories.length
+                        ? Math.max(...currentCategories.map(item =>
+                            Number(item.sort_order) || 0
+                        )) + 1
+                        : 1;
+
+                    categoryData.restaurant_id = membership.restaurant_id;
+                    categoryData.sort_order = nextOrder;
+                    categoryData.is_active = true;
+
+                    ({ error } = await supabaseClient
+                        .from("categories")
+                        .insert(categoryData));
+                }
+
+                if (error) throw error;
+
+                container.innerHTML = "";
+
+                await loadRestaurantDashboard(currentRestaurantIndex);
+
+                alert(category
+                    ? "Categoría actualizada correctamente."
+                    : "Categoría creada correctamente."
+                );
+
+            } catch (error) {
+
+                console.error("Error al guardar categoría:", error);
+
+                errorBox.textContent =
+                    error.message || "No pudimos guardar la categoría.";
+
+                errorBox.hidden = false;
+
+                saveButton.disabled = false;
+                saveButton.textContent = category
+                    ? "Guardar cambios"
+                    : "Crear categoría";
+            }
+        });
+}
+
+// =========================================
+// ACTIVAR / DESACTIVAR CATEGORÍA
+// =========================================
+
+async function toggleCategory(categoryId, currentlyActive) {
+
+    const membership = userRestaurants[currentRestaurantIndex];
+
+    const action = currentlyActive ? "desactivar" : "activar";
+
+    if (!confirm(`¿Querés ${action} esta categoría?`)) return;
+
+    const { error } = await supabaseClient
+        .from("categories")
+        .update({ is_active: !currentlyActive })
+        .eq("id", categoryId)
+        .eq("restaurant_id", membership.restaurant_id);
+
+    if (error) {
+        console.error("Error al cambiar estado de categoría:", error);
+        alert("No pudimos modificar el estado de la categoría.");
+        return;
+    }
+
+    await loadRestaurantDashboard(currentRestaurantIndex);
+
+    alert(`Categoría ${currentlyActive ? "desactivada" : "activada"} correctamente.`);
 }
 
 // =========================================
