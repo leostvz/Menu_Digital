@@ -480,22 +480,38 @@ async function loadCategories(restaurantId) {
 
             <div class="category-card-actions">
 
-                <button
-                    type="button"
-                    class="edit-category-button"
-                    data-category-id="${escapeHTML(category.id)}">
-                    Editar
-                </button>
+    <button
+        type="button"
+        class="move-category-up-button"
+        data-category-id="${escapeHTML(category.id)}"
+        ${currentCategories.indexOf(category) === 0 ? "disabled" : ""}>
+        ↑
+    </button>
 
-                <button
-                    type="button"
-                    class="toggle-category-button"
-                    data-category-id="${escapeHTML(category.id)}"
-                    data-active="${category.is_active}">
-                    ${category.is_active ? "Desactivar" : "Activar"}
-                </button>
+    <button
+        type="button"
+        class="move-category-down-button"
+        data-category-id="${escapeHTML(category.id)}"
+        ${currentCategories.indexOf(category) === currentCategories.length - 1 ? "disabled" : ""}>
+        ↓
+    </button>
 
-            </div>
+    <button
+        type="button"
+        class="edit-category-button"
+        data-category-id="${escapeHTML(category.id)}">
+        Editar
+    </button>
+
+    <button
+        type="button"
+        class="toggle-category-button"
+        data-category-id="${escapeHTML(category.id)}"
+        data-active="${category.is_active}">
+        ${category.is_active ? "Desactivar" : "Activar"}
+    </button>
+
+</div>
 
         </article>
     `).join("");
@@ -516,6 +532,19 @@ async function loadCategories(restaurantId) {
                 );
             });
         });
+    container.querySelectorAll(".move-category-up-button")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            moveCategory(button.dataset.categoryId, -1);
+        });
+    });
+
+container.querySelectorAll(".move-category-down-button")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            moveCategory(button.dataset.categoryId, 1);
+        });
+    });
 }
 
 
@@ -685,6 +714,61 @@ async function toggleCategory(categoryId, currentlyActive) {
     alert(`Categoría ${currentlyActive ? "desactivada" : "activada"} correctamente.`);
 }
 
+// =========================================
+// ORDENAR CATEGORÍAS
+// =========================================
+
+async function moveCategory(categoryId, direction) {
+
+    const membership = userRestaurants[currentRestaurantIndex];
+
+    const currentIndex = currentCategories.findIndex(
+        category => category.id === categoryId
+    );
+
+    const targetIndex = currentIndex + direction;
+
+    if (
+        currentIndex === -1 ||
+        targetIndex < 0 ||
+        targetIndex >= currentCategories.length
+    ) {
+        return;
+    }
+
+    const currentCategory = currentCategories[currentIndex];
+    const targetCategory = currentCategories[targetIndex];
+
+    const currentOrder = currentCategory.sort_order;
+    const targetOrder = targetCategory.sort_order;
+
+    const { error: firstError } = await supabaseClient
+        .from("categories")
+        .update({ sort_order: targetOrder })
+        .eq("id", currentCategory.id)
+        .eq("restaurant_id", membership.restaurant_id);
+
+    if (firstError) {
+        console.error("Error al mover categoría:", firstError);
+        alert("No pudimos cambiar el orden de la categoría.");
+        return;
+    }
+
+    const { error: secondError } = await supabaseClient
+        .from("categories")
+        .update({ sort_order: currentOrder })
+        .eq("id", targetCategory.id)
+        .eq("restaurant_id", membership.restaurant_id);
+
+    if (secondError) {
+        console.error("Error al actualizar la categoría:", secondError);
+        alert("No pudimos completar el cambio de orden.");
+        await loadRestaurantDashboard(currentRestaurantIndex);
+        return;
+    }
+
+    await loadRestaurantDashboard(currentRestaurantIndex);
+}
 // =========================================
 // ABRIR FORMULARIO DE PRODUCTO
 // =========================================
