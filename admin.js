@@ -511,6 +511,14 @@ async function loadCategories(restaurantId) {
         ${category.is_active ? "Desactivar" : "Activar"}
     </button>
 
+<button
+    type="button"
+    class="delete-category-button"
+    data-category-id="${escapeHTML(category.id)}"
+    ${productCounts[category.id] > 0 ? "disabled" : ""}>
+    Eliminar
+</button>
+
 </div>
 
         </article>
@@ -543,6 +551,13 @@ container.querySelectorAll(".move-category-down-button")
     .forEach(button => {
         button.addEventListener("click", () => {
             moveCategory(button.dataset.categoryId, 1);
+        });
+    });
+
+    container.querySelectorAll(".delete-category-button")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            deleteCategory(button.dataset.categoryId);
         });
     });
 }
@@ -769,6 +784,59 @@ async function moveCategory(categoryId, direction) {
 
     await loadRestaurantDashboard(currentRestaurantIndex);
 }
+
+// =========================================
+// ELIMINAR CATEGORÍA
+// =========================================
+
+async function deleteCategory(categoryId) {
+
+    const membership = userRestaurants[currentRestaurantIndex];
+
+    const category = currentCategories.find(
+        item => item.id === categoryId
+    );
+
+    if (!category) return;
+
+    const { count, error: countError } = await supabaseClient
+        .from("products")
+        .select("id", { count: "exact", head: true })
+        .eq("restaurant_id", membership.restaurant_id)
+        .eq("category_id", categoryId);
+
+    if (countError) {
+        console.error("Error al verificar productos:", countError);
+        alert("No pudimos comprobar los productos de esta categoría.");
+        return;
+    }
+
+    if (count > 0) {
+        alert(`No se puede eliminar: esta categoría tiene ${count} producto(s).`);
+        return;
+    }
+
+    if (!confirm(`¿Querés eliminar definitivamente la categoría "${category.name}"? Esta acción no se puede deshacer.`)) {
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from("categories")
+        .delete()
+        .eq("id", categoryId)
+        .eq("restaurant_id", membership.restaurant_id);
+
+    if (error) {
+        console.error("Error al eliminar categoría:", error);
+        alert("No pudimos eliminar la categoría.");
+        return;
+    }
+
+    await loadRestaurantDashboard(currentRestaurantIndex);
+
+    alert("Categoría eliminada correctamente.");
+}
+
 // =========================================
 // ABRIR FORMULARIO DE PRODUCTO
 // =========================================
