@@ -1014,3 +1014,106 @@ body {
         padding: 18px;
     }
 }
+
+/* =====================================
+   EDITOR Y RECORTE DE IMÁGENES
+===================================== */
+
+.image-editor {
+    margin: 20px 0;
+    padding: 22px;
+    background: #f8f9f7;
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+}
+
+.image-editor[hidden] {
+    display: none;
+}
+
+.image-editor h4 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    color: var(--admin-text);
+}
+
+.image-crop-container {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto 20px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #e5e5e5;
+    aspect-ratio: 1 / 1;
+}
+
+.image-crop-container canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+.image-crop-container canvas:active {
+    cursor: grabbing;
+}
+
+.image-editor-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.image-editor-controls label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.image-editor-controls input[type="range"] {
+    width: 100%;
+    accent-color: var(--admin-primary);
+    cursor: pointer;
+}
+
+.image-editor-controls button {
+    align-self: flex-start;
+    padding: 9px 14px;
+    border: 1px solid var(--admin-border);
+    border-radius: 7px;
+    background: white;
+    color: var(--admin-text);
+    cursor: pointer;
+}
+
+.image-editor-controls button:hover {
+    background: #f0f0f0;
+}
+
+.image-optimization-info {
+    max-width: 400px;
+    margin: 14px auto 0;
+}
+
+.image-optimization-info p {
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .image-editor {
+        padding: 16px;
+    }
+
+    .image-crop-container {
+        max-width: 100%;
+    }
+
+    .image-editor-controls button {
+        width: 100%;
+    }
+}
