@@ -1302,7 +1302,7 @@ imageInput.addEventListener("input", () => {
         const description = document.getElementById("product-description").value.trim();
         const price = Number(document.getElementById("product-price").value);
         const categoryId = document.getElementById("product-category").value;
-        const imagePath = document.getElementById("product-image").value.trim();
+        let imagePath = document.getElementById("product-image").value.trim();
         const isAvailable = document.getElementById("product-available").checked;
         const isPublished = document.getElementById("product-published").checked;
 
@@ -1344,9 +1344,50 @@ imageInput.addEventListener("input", () => {
             is_published: isPublished
         };
 
-        try {
+        let uploadedImagePath = null;
 
-            let error;
+try {
+
+    // SUBIR IMAGEN OPTIMIZADA A SUPABASE STORAGE
+
+    if (fileInput.files.length && !optimizedImageBlob) {
+        throw new Error(
+            "La imagen todavía se está procesando. Esperá unos segundos e intentá nuevamente."
+        );
+    }
+
+    if (optimizedImageBlob) {
+
+        const fileName =
+            `${Date.now()}-${Math.random().toString(36).slice(2)}.webp`;
+
+        const storagePath =
+            `${membership.restaurant_id}/${fileName}`;
+
+        const { error: uploadError } = await supabaseClient
+            .storage
+            .from("product-images")
+            .upload(storagePath, optimizedImageBlob, {
+                contentType: "image/webp",
+                cacheControl: "31536000",
+                upsert: false
+            });
+
+        if (uploadError) throw uploadError;
+
+        uploadedImagePath = storagePath;
+
+        const { data: publicURLData } = supabaseClient
+            .storage
+            .from("product-images")
+            .getPublicUrl(storagePath);
+
+        imagePath = publicURLData.publicUrl;
+
+        productData.image_path = imagePath;
+    }
+
+    let error;
 
             if (product) {
 
@@ -1393,7 +1434,16 @@ imageInput.addEventListener("input", () => {
         } catch (error) {
 
             console.error("Error al guardar producto:", error);
+if (uploadedImagePath) {
+    const { error: cleanupError } = await supabaseClient
+        .storage
+        .from("product-images")
+        .remove([uploadedImagePath]);
 
+    if (cleanupError) {
+        console.error("No se pudo limpiar la imagen subida:", cleanupError);
+    }
+}
             errorBox.textContent =
                 error.message || "No pudimos guardar el producto.";
 
