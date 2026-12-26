@@ -1422,6 +1422,59 @@ try {
 
             if (error) throw error;
 
+// ELIMINAR IMAGEN ANTERIOR SI FUE REEMPLAZADA
+
+if (product && uploadedImagePath && product.image_path) {
+
+    try {
+
+        const oldImageURL = new URL(product.image_path);
+
+        const expectedHost = "bmmjkwuolwhrbmnsncws.supabase.co";
+        const storagePrefix =
+            "/storage/v1/object/public/product-images/";
+
+        if (
+            oldImageURL.hostname === expectedHost &&
+            oldImageURL.pathname.startsWith(storagePrefix)
+        ) {
+
+            const oldStoragePath = decodeURIComponent(
+                oldImageURL.pathname.slice(storagePrefix.length)
+            );
+
+            const oldRestaurantFolder = oldStoragePath.split("/")[0];
+
+            // Solo borrar imágenes de la carpeta del restaurante actual.
+            if (
+                oldRestaurantFolder === membership.restaurant_id &&
+                oldStoragePath !== uploadedImagePath
+            ) {
+
+                const { error: deleteImageError } = await supabaseClient
+                    .storage
+                    .from("product-images")
+                    .remove([oldStoragePath]);
+
+                if (deleteImageError) {
+                    console.error(
+                        "No se pudo eliminar la imagen anterior:",
+                        deleteImageError
+                    );
+                }
+            }
+        }
+
+    } catch (cleanupError) {
+
+        console.error(
+            "Error al procesar la imagen anterior:",
+            cleanupError
+        );
+
+    }
+}
+
             container.innerHTML = "";
 
             await loadRestaurantDashboard(currentRestaurantIndex);
