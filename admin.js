@@ -289,7 +289,7 @@ async function loadProducts(restaurantId) {
     const { data: categories, error: categoriesError } =
         await supabaseClient
             .from("categories")
-            .select("id, name, is_active")
+            .select("id, name, is_active, sort_order")
             .eq("restaurant_id", restaurantId)
             .order("sort_order", { ascending: true });
 
