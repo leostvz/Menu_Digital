@@ -1423,7 +1423,12 @@ try {
             if (error) throw error;
 
 // ELIMINAR IMAGEN ANTERIOR SI FUE REEMPLAZADA
-
+console.log("DIAGNÓSTICO REEMPLAZO DE IMAGEN", {
+    editingProduct: !!product,
+    uploadedImagePath,
+    previousImagePath: product?.image_path
+});
+    
 if (product && uploadedImagePath && product.image_path) {
 
     try {
