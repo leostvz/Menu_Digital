@@ -102,7 +102,7 @@ async function getUserRestaurants(userId) {
 // =========================================
 
 function renderDashboard() {
-
+document.querySelector(".login-heading")?.remove();
     const restaurantOptions = userRestaurants.map((item, index) => `
         <option value="${index}">
             ${escapeHTML(item.restaurants.name)}
