@@ -937,26 +937,94 @@ async function openProductForm(productId = null) {
                 </select>
             </div>
 
-            <div class="form-group">
-                <label for="product-image">URL de la imagen</label>
-                <input
-                    type="url"
-                    id="product-image"
-                    placeholder="https://..."
-                    value="${escapeHTML(product?.image_path || "")}"
-                >
-                <p class="form-help">
-                    Pegá la dirección pública de la imagen.
-                </p>
-            </div>
+           <div class="form-group">
 
-            <div class="product-image-preview">
-                <img
-                    id="product-image-preview"
-                    src="${escapeHTML(safeImageURL(product?.image_path))}"
-                    alt="Vista previa del producto"
-                >
-            </div>
+    <label for="product-image-file">
+        Fotografía del producto
+    </label>
+
+    <input
+        type="file"
+        id="product-image-file"
+        accept="image/jpeg,image/png,image/webp"
+    >
+
+    <p class="form-help">
+        Seleccioná una fotografía JPG, PNG o WebP.
+        Podrás ajustar el encuadre antes de subirla.
+    </p>
+
+</div>
+
+<div id="image-editor" class="image-editor" hidden>
+
+    <h4>Ajustar encuadre</h4>
+
+    <div class="image-crop-container">
+        <canvas
+            id="image-crop-canvas"
+            width="400"
+            height="400">
+        </canvas>
+    </div>
+
+    <div class="image-editor-controls">
+
+        <label for="image-zoom">
+            Ampliar o reducir
+        </label>
+
+        <input
+            type="range"
+            id="image-zoom"
+            min="1"
+            max="3"
+            step="0.01"
+            value="1"
+        >
+
+        <button
+            type="button"
+            id="reset-image-crop">
+            Restablecer encuadre
+        </button>
+
+    </div>
+
+    <div class="image-optimization-info">
+        <p id="image-editor-status">
+            Ajustá la fotografía para continuar.
+        </p>
+    </div>
+
+</div>
+
+<div class="product-image-preview">
+    <img
+        id="product-image-preview"
+        src="${escapeHTML(safeImageURL(product?.image_path))}"
+        alt="Vista previa del producto"
+    >
+</div>
+
+<div class="form-group">
+
+    <label for="product-image">
+        URL de imagen alternativa
+    </label>
+
+    <input
+        type="url"
+        id="product-image"
+        placeholder="https://..."
+        value="${escapeHTML(product?.image_path || "")}"
+    >
+
+    <p class="form-help">
+        Opcional. Podés utilizar una URL externa si no querés subir una fotografía.
+    </p>
+
+</div>
 
             <div class="product-checkboxes">
 
@@ -992,18 +1060,235 @@ container.scrollIntoView({
     behavior: "smooth",
     block: "start"
 });
-    const form = document.getElementById("product-form");
-    const imageInput = document.getElementById("product-image");
-    const imagePreview = document.getElementById("product-image-preview");
+    
+const form = document.getElementById("product-form");
+const imageInput = document.getElementById("product-image");
+const imagePreview = document.getElementById("product-image-preview");
 
-    document.getElementById("cancel-product-form")
-        .addEventListener("click", () => {
-            container.innerHTML = "";
-        });
+const fileInput = document.getElementById("product-image-file");
+const imageEditor = document.getElementById("image-editor");
+const cropCanvas = document.getElementById("image-crop-canvas");
+const cropContext = cropCanvas.getContext("2d");
+const zoomInput = document.getElementById("image-zoom");
+const resetCropButton = document.getElementById("reset-image-crop");
+const editorStatus = document.getElementById("image-editor-status");
 
-    imageInput.addEventListener("input", () => {
-        imagePreview.src = safeImageURL(imageInput.value.trim());
+let cropImage = null;
+let cropScale = 1;
+let baseScale = 1;
+let offsetX = 0;
+let offsetY = 0;
+let optimizedImageBlob = null;
+let previewObjectURL = null;
+let dragStart = null;
+let renderVersion = 0;
+
+document.getElementById("cancel-product-form")
+    .addEventListener("click", () => {
+        if (previewObjectURL) {
+            URL.revokeObjectURL(previewObjectURL);
+        }
+        container.innerHTML = "";
     });
+
+function clampCropPosition() {
+    const width = cropImage.width * baseScale * cropScale;
+    const height = cropImage.height * baseScale * cropScale;
+
+    offsetX = Math.min(0, Math.max(cropCanvas.width - width, offsetX));
+    offsetY = Math.min(0, Math.max(cropCanvas.height - height, offsetY));
+}
+
+function drawCrop() {
+    if (!cropImage) return;
+
+    const width = cropImage.width * baseScale * cropScale;
+    const height = cropImage.height * baseScale * cropScale;
+
+    clampCropPosition();
+
+    cropContext.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+    cropContext.drawImage(
+        cropImage,
+        offsetX,
+        offsetY,
+        width,
+        height
+    );
+
+    createOptimizedPreview();
+}
+
+function createOptimizedPreview() {
+    const version = ++renderVersion;
+
+    const outputCanvas = document.createElement("canvas");
+    outputCanvas.width = 1200;
+    outputCanvas.height = 1200;
+
+    const outputContext = outputCanvas.getContext("2d");
+
+    outputContext.drawImage(
+        cropCanvas,
+        0,
+        0,
+        1200,
+        1200
+    );
+
+    outputCanvas.toBlob(blob => {
+        if (version !== renderVersion || !blob) return;
+
+        if (blob.type !== "image/webp") {
+            editorStatus.textContent =
+                "Tu navegador no pudo generar WebP. Probá con otro navegador.";
+            optimizedImageBlob = null;
+            return;
+        }
+
+        optimizedImageBlob = blob;
+
+        if (previewObjectURL) {
+            URL.revokeObjectURL(previewObjectURL);
+        }
+
+        previewObjectURL = URL.createObjectURL(blob);
+        imagePreview.src = previewObjectURL;
+
+        const sizeKB = Math.round(blob.size / 1024);
+
+        editorStatus.textContent =
+            `Imagen optimizada: 1200 × 1200 px · ${sizeKB} KB · WebP`;
+    }, "image/webp", 0.82);
+}
+
+fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        editorStatus.textContent = "Formato no compatible. Seleccioná JPG, PNG o WebP.";
+        fileInput.value = "";
+        return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+        editorStatus.textContent = "La fotografía no puede superar los 15 MB.";
+        fileInput.value = "";
+        return;
+    }
+
+    imageInput.value = "";
+    optimizedImageBlob = null;
+
+    const imageURL = URL.createObjectURL(file);
+    const newImage = new Image();
+
+    newImage.onload = () => {
+        if (cropImage?.src?.startsWith("blob:")) {
+            URL.revokeObjectURL(cropImage.src);
+        }
+
+        cropImage = newImage;
+
+        baseScale = Math.max(
+            cropCanvas.width / cropImage.width,
+            cropCanvas.height / cropImage.height
+        );
+
+        cropScale = 1;
+        offsetX = (cropCanvas.width - cropImage.width * baseScale) / 2;
+        offsetY = (cropCanvas.height - cropImage.height * baseScale) / 2;
+
+        zoomInput.value = "1";
+        imageEditor.hidden = false;
+
+        drawCrop();
+
+        URL.revokeObjectURL(imageURL);
+    };
+
+    newImage.onerror = () => {
+        URL.revokeObjectURL(imageURL);
+        editorStatus.textContent = "No pudimos abrir esa fotografía.";
+    };
+
+    newImage.src = imageURL;
+});
+
+zoomInput.addEventListener("input", () => {
+    if (!cropImage) return;
+
+    cropScale = Number(zoomInput.value);
+    drawCrop();
+});
+
+resetCropButton.addEventListener("click", () => {
+    if (!cropImage) return;
+
+    cropScale = 1;
+    offsetX = (cropCanvas.width - cropImage.width * baseScale) / 2;
+    offsetY = (cropCanvas.height - cropImage.height * baseScale) / 2;
+
+    zoomInput.value = "1";
+    drawCrop();
+});
+
+cropCanvas.addEventListener("pointerdown", event => {
+    if (!cropImage) return;
+
+    dragStart = {
+        x: event.clientX,
+        y: event.clientY,
+        offsetX,
+        offsetY
+    };
+
+    cropCanvas.setPointerCapture(event.pointerId);
+});
+
+cropCanvas.addEventListener("pointermove", event => {
+    if (!dragStart || !cropImage) return;
+
+    const rect = cropCanvas.getBoundingClientRect();
+    const scaleX = cropCanvas.width / rect.width;
+    const scaleY = cropCanvas.height / rect.height;
+
+    offsetX = dragStart.offsetX +
+        (event.clientX - dragStart.x) * scaleX;
+
+    offsetY = dragStart.offsetY +
+        (event.clientY - dragStart.y) * scaleY;
+
+    drawCrop();
+});
+
+cropCanvas.addEventListener("pointerup", () => {
+    dragStart = null;
+});
+
+cropCanvas.addEventListener("pointercancel", () => {
+    dragStart = null;
+});
+
+imageInput.addEventListener("input", () => {
+    if (fileInput.files.length) {
+        fileInput.value = "";
+    }
+
+    cropImage = null;
+    optimizedImageBlob = null;
+    imageEditor.hidden = true;
+
+    if (previewObjectURL) {
+        URL.revokeObjectURL(previewObjectURL);
+        previewObjectURL = null;
+    }
+
+    imagePreview.src = safeImageURL(imageInput.value.trim());
+});
+
 
   document.getElementById("save-product-button")
     .addEventListener("click", async () => {
