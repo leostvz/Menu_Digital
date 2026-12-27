@@ -1117,3 +1117,70 @@ body {
         width: 100%;
     }
 }
+
+
+/* =========================================
+   PERSONALIZACIÓN DE MARCA
+========================================= */
+
+.branding-image-group {
+    margin-top: 26px;
+}
+
+.branding-preview {
+    margin-top: 12px;
+    overflow: hidden;
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.branding-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.logo-preview {
+    width: 180px;
+    height: 180px;
+    padding: 10px;
+}
+
+.cover-preview {
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 16 / 9;
+}
+
+.cover-preview img {
+    object-fit: cover;
+}
+
+.cover-crop-container {
+    max-width: 640px;
+    aspect-ratio: 16 / 9;
+}
+
+.cover-crop-container canvas {
+    width: 100%;
+    height: 100%;
+}
+
+.branding-image-group input[type="file"] {
+    height: auto;
+    padding: 12px;
+}
+
+@media (max-width: 600px) {
+    .logo-preview {
+        width: 150px;
+        height: 150px;
+    }
+
+    .cover-preview {
+        max-width: 100%;
+    }
+}
+
