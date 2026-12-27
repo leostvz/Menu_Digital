@@ -722,6 +722,167 @@ function openCategoryForm(categoryId = null) {
         });
 }
 
+
+function openCustomizationForm() {
+
+    const container = document.getElementById("customization-form-container");
+    const membership = userRestaurants[currentRestaurantIndex];
+    const restaurant = membership.restaurants;
+
+    if (!["owner", "manager"].includes(membership.role)) {
+        alert("No tenés permisos para modificar la identidad del restaurante.");
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="category-form">
+
+            <div class="product-form-header">
+                <h3>Identidad visual</h3>
+                <button type="button" id="cancel-customization-form">
+                    Cancelar
+                </button>
+            </div>
+
+            <div class="form-group">
+                <label for="custom-restaurant-name">Nombre del restaurante *</label>
+                <input
+                    type="text"
+                    id="custom-restaurant-name"
+                    maxlength="150"
+                    value="${escapeHTML(restaurant.name || "")}"
+                    required>
+            </div>
+
+            <div class="form-group">
+                <label for="custom-restaurant-description">Descripción</label>
+                <textarea
+                    id="custom-restaurant-description"
+                    maxlength="500"
+                    rows="3">${escapeHTML(restaurant.description || "")}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="custom-primary-color">Color principal</label>
+                <input
+                    type="color"
+                    id="custom-primary-color"
+                    value="${restaurant.primary_color || "#243b2e"}">
+            </div>
+
+            <div class="form-group">
+                <label for="custom-secondary-color">Color secundario</label>
+                <input
+                    type="color"
+                    id="custom-secondary-color"
+                    value="${restaurant.secondary_color || "#c87950"}">
+            </div>
+
+            <div class="form-group">
+                <label for="custom-font-family">Tipografía</label>
+                <select id="custom-font-family">
+                    <option value="system" ${restaurant.font_family === "system" ? "selected" : ""}>Sistema</option>
+                    <option value="inter" ${restaurant.font_family === "inter" ? "selected" : ""}>Inter</option>
+                    <option value="poppins" ${restaurant.font_family === "poppins" ? "selected" : ""}>Poppins</option>
+                    <option value="lato" ${restaurant.font_family === "lato" ? "selected" : ""}>Lato</option>
+                    <option value="playfair" ${restaurant.font_family === "playfair" ? "selected" : ""}>Playfair Display</option>
+                </select>
+            </div>
+
+            <div id="customization-form-error" class="login-error" hidden></div>
+
+            <button type="button" id="save-customization-button">
+                Guardar personalización
+            </button>
+
+        </div>
+    `;
+
+    container.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    document.getElementById("cancel-customization-form")
+        .addEventListener("click", () => {
+            container.innerHTML = "";
+        });
+
+    document.getElementById("save-customization-button")
+        .addEventListener("click", async () => {
+
+            const name = document.getElementById("custom-restaurant-name").value.trim();
+            const description = document.getElementById("custom-restaurant-description").value.trim();
+            const primaryColor = document.getElementById("custom-primary-color").value;
+            const secondaryColor = document.getElementById("custom-secondary-color").value;
+            const fontFamily = document.getElementById("custom-font-family").value;
+
+            const errorBox = document.getElementById("customization-form-error");
+            const saveButton = document.getElementById("save-customization-button");
+
+            errorBox.hidden = true;
+
+            if (!name) {
+                errorBox.textContent = "Ingresá el nombre del restaurante.";
+                errorBox.hidden = false;
+                return;
+            }
+
+            const validFonts = ["system", "inter", "poppins", "lato", "playfair"];
+
+            if (!validFonts.includes(fontFamily)) {
+                errorBox.textContent = "Seleccioná una tipografía válida.";
+                errorBox.hidden = false;
+                return;
+            }
+
+            saveButton.disabled = true;
+            saveButton.textContent = "Guardando...";
+
+            try {
+
+                const { error } = await supabaseClient
+                    .from("restaurants")
+                    .update({
+                        name,
+                        description,
+                        primary_color: primaryColor,
+                        secondary_color: secondaryColor,
+                        font_family: fontFamily
+                    })
+                    .eq("id", membership.restaurant_id);
+
+                if (error) throw error;
+
+                userRestaurants[currentRestaurantIndex].restaurants = {
+                    ...restaurant,
+                    name,
+                    description,
+                    primary_color: primaryColor,
+                    secondary_color: secondaryColor,
+                    font_family: fontFamily
+                };
+
+                await loadRestaurantDashboard(currentRestaurantIndex);
+
+                alert("Personalización guardada correctamente.");
+
+            } catch (error) {
+
+                console.error("Error al guardar personalización:", error);
+
+                errorBox.textContent =
+                    error.message || "No pudimos guardar los cambios.";
+
+                errorBox.hidden = false;
+
+                saveButton.disabled = false;
+                saveButton.textContent = "Guardar personalización";
+            }
+        });
+}
+
+
 // =========================================
 // ACTIVAR / DESACTIVAR CATEGORÍA
 // =========================================
