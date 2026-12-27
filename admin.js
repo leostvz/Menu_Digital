@@ -722,6 +722,192 @@ function openCategoryForm(categoryId = null) {
         });
 }
 
+// =========================================
+// EDITOR DE IMÁGENES DE MARCA
+// =========================================
+
+function setupBrandingImageEditor(config) {
+
+    const fileInput = document.getElementById(config.fileInput);
+    const editor = document.getElementById(config.editor);
+    const canvas = document.getElementById(config.canvas);
+    const zoomInput = document.getElementById(config.zoom);
+    const resetButton = document.getElementById(config.reset);
+    const status = document.getElementById(config.status);
+    const preview = document.getElementById(config.preview);
+
+    const ctx = canvas.getContext("2d");
+
+    let image = null;
+    let scale = 1;
+    let baseScale = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let startOffsetX = 0;
+    let startOffsetY = 0;
+
+    function clampPosition() {
+
+        const width = image.width * scale;
+        const height = image.height * scale;
+
+        offsetX = Math.min(0, Math.max(canvas.width - width, offsetX));
+        offsetY = Math.min(0, Math.max(canvas.height - height, offsetY));
+    }
+
+    function draw() {
+
+        if (!image) return;
+
+        clampPosition();
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.drawImage(
+            image,
+            offsetX,
+            offsetY,
+            image.width * scale,
+            image.height * scale
+        );
+    }
+
+    function resetCrop() {
+
+        if (!image) return;
+
+        scale = baseScale;
+        offsetX = (canvas.width - image.width * scale) / 2;
+        offsetY = (canvas.height - image.height * scale) / 2;
+
+        zoomInput.value = 1;
+
+        draw();
+    }
+
+    fileInput.addEventListener("change", () => {
+
+        const file = fileInput.files[0];
+
+        if (!file) return;
+
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            status.textContent = "Seleccioná una imagen JPG, PNG o WebP.";
+            fileInput.value = "";
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = () => {
+
+            const newImage = new Image();
+
+            newImage.onload = () => {
+
+                image = newImage;
+
+                baseScale = Math.max(
+                    canvas.width / image.width,
+                    canvas.height / image.height
+                );
+
+                editor.hidden = false;
+
+                resetCrop();
+
+                status.textContent = "Ajustá el encuadre de la imagen.";
+            };
+
+            newImage.onerror = () => {
+                status.textContent = "No pudimos procesar esta imagen.";
+            };
+
+            newImage.src = reader.result;
+        };
+
+        reader.readAsDataURL(file);
+    });
+
+    zoomInput.addEventListener("input", () => {
+
+        if (!image) return;
+
+        const previousScale = scale;
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        scale = baseScale * Number(zoomInput.value);
+
+        offsetX = centerX - (centerX - offsetX) * (scale / previousScale);
+        offsetY = centerY - (centerY - offsetY) * (scale / previousScale);
+
+        draw();
+    });
+
+    resetButton.addEventListener("click", resetCrop);
+
+    canvas.addEventListener("pointerdown", event => {
+
+        if (!image) return;
+
+        dragging = true;
+
+        startX = event.clientX;
+        startY = event.clientY;
+
+        startOffsetX = offsetX;
+        startOffsetY = offsetY;
+
+        canvas.setPointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", event => {
+
+        if (!dragging) return;
+
+        const rect = canvas.getBoundingClientRect();
+
+        const factorX = canvas.width / rect.width;
+        const factorY = canvas.height / rect.height;
+
+        offsetX = startOffsetX + (event.clientX - startX) * factorX;
+        offsetY = startOffsetY + (event.clientY - startY) * factorY;
+
+        draw();
+    });
+
+    canvas.addEventListener("pointerup", () => {
+        dragging = false;
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+        dragging = false;
+    });
+
+    return {
+
+        hasImage: () => Boolean(image),
+
+        createBlob: () => new Promise(resolve => {
+
+            if (!image) {
+                resolve(null);
+                return;
+            }
+
+            canvas.toBlob(resolve, "image/webp", 0.82);
+        }),
+
+        setPreview: url => {
+            preview.src = url;
+            preview.hidden = false;
+        }
+    };
+}
 
 function openCustomizationForm() {
 
