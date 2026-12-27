@@ -782,12 +782,27 @@ previewTimer = setTimeout(() => {
 }, 200);
     }
 
-    async function updatePreview() {
+   async function updatePreview() {
 
     if (!image) return;
 
+    const outputCanvas = document.createElement("canvas");
+
+    outputCanvas.width = config.outputWidth;
+    outputCanvas.height = config.outputHeight;
+
+    const outputContext = outputCanvas.getContext("2d");
+
+    outputContext.drawImage(
+        canvas,
+        0,
+        0,
+        config.outputWidth,
+        config.outputHeight
+    );
+
     const blob = await new Promise(resolve => {
-        canvas.toBlob(resolve, "image/webp", 0.82);
+        outputCanvas.toBlob(resolve, "image/webp", 0.82);
     });
 
     if (!blob) {
@@ -807,7 +822,7 @@ previewTimer = setTimeout(() => {
     const sizeKB = (blob.size / 1024).toFixed(1);
 
     status.textContent =
-        `Vista previa optimizada: ${sizeKB} KB · WebP`;
+        `Vista previa optimizada: ${sizeKB} KB · ${config.outputWidth} × ${config.outputHeight} px · WebP`;
 }
     
     function resetCrop() {
@@ -927,15 +942,29 @@ previewTimer = setTimeout(() => {
 
         hasImage: () => Boolean(image),
 
-        createBlob: () => new Promise(resolve => {
+        createBlob: async () => {
 
-            if (!image) {
-                resolve(null);
-                return;
-            }
+    if (!image) return null;
 
-            canvas.toBlob(resolve, "image/webp", 0.82);
-        }),
+    const outputCanvas = document.createElement("canvas");
+
+    outputCanvas.width = config.outputWidth;
+    outputCanvas.height = config.outputHeight;
+
+    const outputContext = outputCanvas.getContext("2d");
+
+    outputContext.drawImage(
+        canvas,
+        0,
+        0,
+        config.outputWidth,
+        config.outputHeight
+    );
+
+    return await new Promise(resolve => {
+        outputCanvas.toBlob(resolve, "image/webp", 0.82);
+    });
+},
 
         setPreview: url => {
             preview.src = url;
@@ -1122,6 +1151,8 @@ function openCustomizationForm() {
         reset: "reset-logo-crop",
         status: "logo-editor-status",
         preview: "custom-logo-preview"
+        outputWidth: 1200,
+        outputHeight: 1200,
     });
 
     // Inicializar editor de portada
@@ -1133,6 +1164,8 @@ function openCustomizationForm() {
         reset: "reset-cover-crop",
         status: "cover-editor-status",
         preview: "custom-cover-preview"
+        outputWidth: 1600,
+        outputHeight: 900,
     });
 
     container.scrollIntoView({
