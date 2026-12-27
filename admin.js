@@ -744,6 +744,8 @@ function setupBrandingImageEditor(config) {
     let offsetX = 0;
     let offsetY = 0;
     let dragging = false;
+    let previewObjectURL = null;
+    let previewTimer = null;
     let startX = 0;
     let startY = 0;
     let startOffsetX = 0;
@@ -773,8 +775,41 @@ function setupBrandingImageEditor(config) {
             image.width * scale,
             image.height * scale
         );
+        clearTimeout(previewTimer);
+
+previewTimer = setTimeout(() => {
+    updatePreview();
+}, 200);
     }
 
+    async function updatePreview() {
+
+    if (!image) return;
+
+    const blob = await new Promise(resolve => {
+        canvas.toBlob(resolve, "image/webp", 0.82);
+    });
+
+    if (!blob) {
+        status.textContent = "No pudimos generar la vista previa.";
+        return;
+    }
+
+    if (previewObjectURL) {
+        URL.revokeObjectURL(previewObjectURL);
+    }
+
+    previewObjectURL = URL.createObjectURL(blob);
+
+    preview.src = previewObjectURL;
+    preview.hidden = false;
+
+    const sizeKB = (blob.size / 1024).toFixed(1);
+
+    status.textContent =
+        `Vista previa optimizada: ${sizeKB} KB · WebP`;
+}
+    
     function resetCrop() {
 
         if (!image) return;
