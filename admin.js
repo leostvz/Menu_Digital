@@ -79,12 +79,16 @@ async function getUserRestaurants(userId) {
         .select(`
             restaurant_id,
             role,
-            restaurants (
-                name,
-                slug,
-                primary_color,
-                secondary_color
-            )
+          restaurants (
+    name,
+    slug,
+    description,
+    logo_path,
+    cover_image_path,
+    primary_color,
+    secondary_color,
+    font_family
+)
         `)
         .eq("user_id", userId);
 
