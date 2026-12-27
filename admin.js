@@ -1140,11 +1140,11 @@ function createOptimizedPreview() {
         if (version !== renderVersion || !blob) return;
 
         if (blob.type !== "image/webp") {
-            editorStatus.textContent =
-                "Tu navegador no pudo generar WebP. Probá con otro navegador.";
-            optimizedImageBlob = null;
-            return;
-        }
+    editorStatus.textContent =
+        "No se pudo generar WebP. Probá con otro navegador.";
+    optimizedImageBlob = null;
+    return;
+}
 
         optimizedImageBlob = blob;
 
@@ -1157,8 +1157,8 @@ function createOptimizedPreview() {
 
         const sizeKB = Math.round(blob.size / 1024);
 
-        editorStatus.textContent =
-            `Imagen optimizada: 1200 × 1200 px · ${sizeKB} KB · WebP`;
+      editorStatus.textContent =
+    `Fotografía lista para guardar: 1200 × 1200 px · ${sizeKB} KB · WebP`;
     }, "image/webp", 0.82);
 }
 
@@ -1180,9 +1180,12 @@ fileInput.addEventListener("change", () => {
     }
 
     imageInput.value = "";
-    optimizedImageBlob = null;
+optimizedImageBlob = null;
 
-    const imageURL = URL.createObjectURL(file);
+editorStatus.textContent = "Procesando fotografía y optimizando imagen...";
+imagePreview.removeAttribute("src");
+
+const imageURL = URL.createObjectURL(file);
     const newImage = new Image();
 
     newImage.onload = () => {
