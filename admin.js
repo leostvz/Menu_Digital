@@ -789,7 +789,101 @@ function openCustomizationForm() {
                 </select>
             </div>
 
+            
+            </div>
+
+            <!-- LOGO DEL RESTAURANTE -->
+            <div class="form-group branding-image-group">
+
+                <label for="custom-logo-file">Logo del restaurante</label>
+
+                <input
+                    type="file"
+                    id="custom-logo-file"
+                    accept="image/jpeg,image/png,image/webp">
+
+                <p class="form-help">
+                    Formatos JPG, PNG o WebP. Recorte cuadrado 1:1.
+                </p>
+
+                <div class="branding-preview logo-preview">
+                    <img
+                        id="custom-logo-preview"
+                        src="${restaurant.logo_path ? escapeHTML(safeImageURL(restaurant.logo_path)) : ""}"
+                        alt="Vista previa del logo"
+                        ${restaurant.logo_path ? "" : "hidden"}>
+                </div>
+
+                <div id="logo-image-editor" class="image-editor" hidden>
+                    <h4>Ajustar logo</h4>
+
+                    <div class="image-crop-container">
+                        <canvas id="logo-crop-canvas" width="400" height="400"></canvas>
+                    </div>
+
+                    <div class="image-editor-controls">
+                        <label for="logo-image-zoom">Ampliar o reducir</label>
+                        <input type="range" id="logo-image-zoom" min="1" max="3" step="0.01" value="1">
+
+                        <button type="button" id="reset-logo-crop">
+                            Restablecer encuadre
+                        </button>
+                    </div>
+
+                    <div class="image-optimization-info">
+                        <p id="logo-editor-status">Ajustá el logo para continuar.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PORTADA DEL RESTAURANTE -->
+            <div class="form-group branding-image-group">
+
+                <label for="custom-cover-file">Imagen de portada</label>
+
+                <input
+                    type="file"
+                    id="custom-cover-file"
+                    accept="image/jpeg,image/png,image/webp">
+
+                <p class="form-help">
+                    Formatos JPG, PNG o WebP. Recorte horizontal 16:9.
+                </p>
+
+                <div class="branding-preview cover-preview">
+                    <img
+                        id="custom-cover-preview"
+                        src="${restaurant.cover_image_path ? escapeHTML(safeImageURL(restaurant.cover_image_path)) : ""}"
+                        alt="Vista previa de portada"
+                        ${restaurant.cover_image_path ? "" : "hidden"}>
+                </div>
+
+                <div id="cover-image-editor" class="image-editor" hidden>
+                    <h4>Ajustar portada</h4>
+
+                    <div class="image-crop-container cover-crop-container">
+                        <canvas id="cover-crop-canvas" width="640" height="360"></canvas>
+                    </div>
+
+                    <div class="image-editor-controls">
+                        <label for="cover-image-zoom">Ampliar o reducir</label>
+                        <input type="range" id="cover-image-zoom" min="1" max="3" step="0.01" value="1">
+
+                        <button type="button" id="reset-cover-crop">
+                            Restablecer encuadre
+                        </button>
+                    </div>
+
+                    <div class="image-optimization-info">
+                        <p id="cover-editor-status">Ajustá la portada para continuar.</p>
+                    </div>
+                </div>
+
+            </div>
+
             <div id="customization-form-error" class="login-error" hidden></div>
+
 
             <button type="button" id="save-customization-button">
                 Guardar personalización
