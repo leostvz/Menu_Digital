@@ -1078,6 +1078,28 @@ function openCustomizationForm() {
         </div>
     `;
 
+    // Inicializar editor del logo
+    const logoEditor = setupBrandingImageEditor({
+        fileInput: "custom-logo-file",
+        editor: "logo-image-editor",
+        canvas: "logo-crop-canvas",
+        zoom: "logo-image-zoom",
+        reset: "reset-logo-crop",
+        status: "logo-editor-status",
+        preview: "custom-logo-preview"
+    });
+
+    // Inicializar editor de portada
+    const coverEditor = setupBrandingImageEditor({
+        fileInput: "custom-cover-file",
+        editor: "cover-image-editor",
+        canvas: "cover-crop-canvas",
+        zoom: "cover-image-zoom",
+        reset: "reset-cover-crop",
+        status: "cover-editor-status",
+        preview: "custom-cover-preview"
+    });
+
     container.scrollIntoView({
         behavior: "smooth",
         block: "start"
