@@ -1583,17 +1583,25 @@ async function deleteProduct(productId, productName) {
 
                 if (restaurantFolder === membership.restaurant_id) {
 
-                    const { error: storageError } = await supabaseClient
-                        .storage
-                        .from("product-images")
-                        .remove([storagePath]);
+                    console.log("DIAGNÓSTICO STORAGE DELETE", {
+    storagePath,
+    restaurantFolder,
+    restaurantId: membership.restaurant_id
+});
 
-                    if (storageError) {
-                        console.error(
-                            "No se pudo eliminar la imagen del producto:",
-                            storageError
-                        );
-                    }
+const { data: deletedFiles, error: storageError } = await supabaseClient
+    .storage
+    .from("product-images")
+    .remove([storagePath]);
+
+console.log("RESPUESTA STORAGE DELETE", {
+    deletedFiles,
+    storageError
+});
+
+if (storageError) {
+    console.error("ERROR AL ELIMINAR IMAGEN:", storageError);
+}
                 }
             }
 
