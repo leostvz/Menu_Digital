@@ -281,7 +281,9 @@ async function loadRestaurantDashboard(index) {
 
         document.getElementById("add-category-button")
     .addEventListener("click", () => openCategoryForm());
-
+        document.getElementById("edit-customization-button")
+            .addEventListener("click", () => openCustomizationForm());
+        
 await loadCategories(membership.restaurant_id);
 
 await loadProducts(membership.restaurant_id);
