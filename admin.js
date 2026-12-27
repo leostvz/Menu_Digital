@@ -216,7 +216,23 @@ async function loadRestaurantDashboard(index) {
                     <strong>${categoriesCount ?? 0}</strong>
                 </div>
                        </div>
+                       
+            <section class="customization-section">
 
+                <div class="section-heading">
+                    <div>
+                        <h3>Personalización del restaurante</h3>
+                        <p>Configurá la identidad visual de tu menú digital.</p>
+                    </div>
+
+                    <button type="button" id="edit-customization-button">
+                        Personalizar menú
+                    </button>
+                </div>
+
+                <div id="customization-form-container"></div>
+
+            </section>
             <section class="categories-section">
 
                 <div class="section-heading">
