@@ -1520,6 +1520,7 @@ if (uploadedImagePath) {
 // ELIMINAR PRODUCTO
 // =========================================
 
+
 async function deleteProduct(productId, productName) {
 
     const confirmed = confirm(
@@ -1530,6 +1531,22 @@ async function deleteProduct(productId, productName) {
 
     const membership = userRestaurants[currentRestaurantIndex];
 
+    // Recuperar la imagen antes de eliminar el producto.
+    const { data: productToDelete, error: fetchError } =
+        await supabaseClient
+            .from("products")
+            .select("image_path")
+            .eq("id", productId)
+            .eq("restaurant_id", membership.restaurant_id)
+            .single();
+
+    if (fetchError) {
+        console.error("Error al recuperar imagen del producto:", fetchError);
+        alert("No se pudo recuperar el producto. No se eliminó nada.");
+        return;
+    }
+
+    // Eliminar el producto de la base de datos.
     const { error } = await supabaseClient
         .from("products")
         .delete()
@@ -1540,6 +1557,54 @@ async function deleteProduct(productId, productName) {
         console.error("Error al eliminar producto:", error);
         alert("No se pudo eliminar el producto. Verificá tus permisos.");
         return;
+    }
+
+    // Eliminar la imagen si pertenece al bucket del restaurante.
+    if (productToDelete.image_path) {
+
+        try {
+
+            const imageURL = new URL(productToDelete.image_path);
+
+            const expectedHost = "bmmjkwuolwhrbmnsncws.supabase.co";
+            const storagePrefix =
+                "/storage/v1/object/public/product-images/";
+
+            if (
+                imageURL.hostname === expectedHost &&
+                imageURL.pathname.startsWith(storagePrefix)
+            ) {
+
+                const storagePath = decodeURIComponent(
+                    imageURL.pathname.slice(storagePrefix.length)
+                );
+
+                const restaurantFolder = storagePath.split("/")[0];
+
+                if (restaurantFolder === membership.restaurant_id) {
+
+                    const { error: storageError } = await supabaseClient
+                        .storage
+                        .from("product-images")
+                        .remove([storagePath]);
+
+                    if (storageError) {
+                        console.error(
+                            "No se pudo eliminar la imagen del producto:",
+                            storageError
+                        );
+                    }
+                }
+            }
+
+        } catch (storageError) {
+
+            console.error(
+                "Error al procesar la imagen del producto:",
+                storageError
+            );
+
+        }
     }
 
     await loadRestaurantDashboard(currentRestaurantIndex);
