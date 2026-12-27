@@ -1360,7 +1360,7 @@ try {
     }
 
     if (optimizedImageBlob) {
-
+editorStatus.textContent = "Subiendo fotografía a Supabase Storage...";
         const fileName =
             `${Date.now()}-${Math.random().toString(36).slice(2)}.webp`;
 
@@ -1379,7 +1379,7 @@ try {
         if (uploadError) throw uploadError;
 
         uploadedImagePath = storagePath;
-
+editorStatus.textContent = "Fotografía subida. Guardando producto...";
         const { data: publicURLData } = supabaseClient
             .storage
             .from("product-images")
@@ -1424,7 +1424,10 @@ try {
             }
 
             if (error) throw error;
-
+if (optimizedImageBlob) {
+    editorStatus.textContent = "Producto guardado correctamente.";
+}
+    
 // ELIMINAR IMAGEN ANTERIOR SI FUE REEMPLAZADA
 console.log("DIAGNÓSTICO REEMPLAZO DE IMAGEN", {
     editingProduct: !!product,
