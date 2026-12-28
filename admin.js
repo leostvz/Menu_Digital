@@ -1150,7 +1150,7 @@ function openCustomizationForm() {
         zoom: "logo-image-zoom",
         reset: "reset-logo-crop",
         status: "logo-editor-status",
-        preview: "custom-logo-preview"
+        preview: "custom-logo-preview",
         outputWidth: 1200,
         outputHeight: 1200,
     });
@@ -1163,7 +1163,7 @@ function openCustomizationForm() {
         zoom: "cover-image-zoom",
         reset: "reset-cover-crop",
         status: "cover-editor-status",
-        preview: "custom-cover-preview"
+        preview: "custom-cover-preview",
         outputWidth: 1600,
         outputHeight: 900,
     });
