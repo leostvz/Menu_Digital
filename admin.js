@@ -940,7 +940,9 @@ previewTimer = setTimeout(() => {
 
     return {
 
-        hasImage: () => Boolean(image),
+       hasImage: () => Boolean(image),
+
+        hasNewImage: () => Boolean(image && fileInput.files.length),
 
         createBlob: async () => {
 
@@ -1265,7 +1267,7 @@ function openCustomizationForm() {
     let coverPath = restaurant.cover_image_path || null;
 
     // SUBIR LOGO NUEVO
-    if (logoEditor.hasImage()) {
+    if (logoEditor.hasNewImage()) {
 
         const uploadedLogo = await uploadBrandingImage(
             logoEditor,
@@ -1278,7 +1280,7 @@ function openCustomizationForm() {
     }
 
     // SUBIR PORTADA NUEVA
-    if (coverEditor.hasImage()) {
+   if (coverEditor.hasNewImage()) {
 
         const uploadedCover = await uploadBrandingImage(
             coverEditor,
