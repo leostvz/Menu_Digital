@@ -973,6 +973,54 @@ previewTimer = setTimeout(() => {
     };
 }
 
+// =========================================
+// SUBIR IMÁGENES DE IDENTIDAD VISUAL
+// =========================================
+
+async function uploadBrandingImage(editor, restaurantId, imageType) {
+
+    const blob = await editor.createBlob();
+
+    if (!blob) {
+        throw new Error(
+            `No se pudo procesar la imagen de ${imageType}.`
+        );
+    }
+
+    if (blob.size > 2 * 1024 * 1024) {
+        throw new Error(
+            `La imagen de ${imageType} supera el límite de 2 MB.`
+        );
+    }
+
+    const fileName =
+        `${imageType}-${Date.now()}-${Math.random().toString(36).slice(2)}.webp`;
+
+    const storagePath =
+        `${restaurantId}/branding/${fileName}`;
+
+    const { error } = await supabaseClient
+        .storage
+        .from("product-images")
+        .upload(storagePath, blob, {
+            contentType: "image/webp",
+            cacheControl: "31536000",
+            upsert: false
+        });
+
+    if (error) throw error;
+
+    const { data } = supabaseClient
+        .storage
+        .from("product-images")
+        .getPublicUrl(storagePath);
+
+    return {
+        path: storagePath,
+        url: data.publicUrl
+    };
+}
+
 function openCustomizationForm() {
 
     const container = document.getElementById("customization-form-container");
@@ -1209,28 +1257,132 @@ function openCustomizationForm() {
             saveButton.disabled = true;
             saveButton.textContent = "Guardando...";
 
-            try {
+            const uploadedBrandingPaths = [];
 
-                const { error } = await supabaseClient
-                    .from("restaurants")
-                    .update({
-                        name,
-                        description,
-                        primary_color: primaryColor,
-                        secondary_color: secondaryColor,
-                        font_family: fontFamily
-                    })
+           try {
+
+    let logoPath = restaurant.logo_path || null;
+    let coverPath = restaurant.cover_image_path || null;
+
+    // SUBIR LOGO NUEVO
+    if (logoEditor.hasImage()) {
+
+        const uploadedLogo = await uploadBrandingImage(
+            logoEditor,
+            membership.restaurant_id,
+            "logo"
+        );
+
+        uploadedBrandingPaths.push(uploadedLogo.path);
+        logoPath = uploadedLogo.url;
+    }
+
+    // SUBIR PORTADA NUEVA
+    if (coverEditor.hasImage()) {
+
+        const uploadedCover = await uploadBrandingImage(
+            coverEditor,
+            membership.restaurant_id,
+            "cover"
+        );
+
+        uploadedBrandingPaths.push(uploadedCover.path);
+        coverPath = uploadedCover.url;
+    }
+
+    const { error } = await supabaseClient
+                .from("restaurants")
+                   .update({
+                    name,
+                    description,
+                    primary_color: primaryColor,
+                    secondary_color: secondaryColor,
+                    font_family: fontFamily,
+                    logo_path: logoPath,
+                    cover_image_path: coverPath
+                })
                     .eq("id", membership.restaurant_id);
 
                 if (error) throw error;
+// ELIMINAR IMÁGENES ANTERIORES SI FUERON REEMPLAZADAS
+const oldBrandingPaths = [];
 
+function getOldBrandingStoragePath(oldURL, newURL) {
+
+    if (!oldURL || oldURL === newURL) return null;
+
+    try {
+
+        const parsedURL = new URL(oldURL);
+
+        const expectedHost = "bmmjkwuolwhrbmnsncws.supabase.co";
+
+        const storagePrefix =
+            "/storage/v1/object/public/product-images/";
+
+        if (
+            parsedURL.hostname !== expectedHost ||
+            !parsedURL.pathname.startsWith(storagePrefix)
+        ) {
+            return null;
+        }
+
+        const storagePath = decodeURIComponent(
+            parsedURL.pathname.slice(storagePrefix.length)
+        );
+
+        const restaurantFolder = storagePath.split("/")[0];
+
+        if (
+            restaurantFolder !== membership.restaurant_id ||
+            !storagePath.startsWith(`${membership.restaurant_id}/branding/`)
+        ) {
+            return null;
+        }
+
+        return storagePath;
+
+    } catch {
+        return null;
+    }
+}
+
+const oldLogoPath = getOldBrandingStoragePath(
+    restaurant.logo_path,
+    logoPath
+);
+
+const oldCoverPath = getOldBrandingStoragePath(
+    restaurant.cover_image_path,
+    coverPath
+);
+
+if (oldLogoPath) oldBrandingPaths.push(oldLogoPath);
+if (oldCoverPath) oldBrandingPaths.push(oldCoverPath);
+
+if (oldBrandingPaths.length > 0) {
+
+    const { error: deleteError } = await supabaseClient
+        .storage
+        .from("product-images")
+        .remove(oldBrandingPaths);
+
+    if (deleteError) {
+        console.error(
+            "No se pudieron eliminar las imágenes anteriores:",
+            deleteError
+        );
+    }
+}
                 userRestaurants[currentRestaurantIndex].restaurants = {
                     ...restaurant,
                     name,
                     description,
                     primary_color: primaryColor,
                     secondary_color: secondaryColor,
-                    font_family: fontFamily
+                    font_family: fontFamily,
+                    logo_path: logoPath,
+                    cover_image_path: coverPath
                 };
 
                 await loadRestaurantDashboard(currentRestaurantIndex);
@@ -1240,7 +1392,21 @@ function openCustomizationForm() {
             } catch (error) {
 
                 console.error("Error al guardar personalización:", error);
+    // LIMPIAR IMÁGENES NUEVAS SI FALLÓ EL GUARDADO
+    if (uploadedBrandingPaths.length > 0) {
 
+        const { error: cleanupError } = await supabaseClient
+            .storage
+            .from("product-images")
+            .remove(uploadedBrandingPaths);
+
+        if (cleanupError) {
+            console.error(
+                "No se pudieron limpiar las imágenes nuevas:",
+                cleanupError
+            );
+        }
+    }
                 errorBox.textContent =
                     error.message || "No pudimos guardar los cambios.";
 
