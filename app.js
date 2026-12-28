@@ -149,6 +149,20 @@ async function loadMenu() {
         RESTAURANT_NAME = restaurant.name;
         WHATSAPP_NUMBER = restaurant.whatsapp_number;
 
+      // Aplicar logo del restaurante
+const restaurantLogo = document.getElementById("restaurant-logo");
+const brandIcon = document.getElementById("brand-icon");
+
+if (restaurant.logo_path) {
+    restaurantLogo.src = restaurant.logo_path;
+    restaurantLogo.alt = `Logo de ${restaurant.name}`;
+    restaurantLogo.classList.remove("hidden");
+    brandIcon.classList.add("hidden");
+} else {
+    restaurantLogo.classList.add("hidden");
+    brandIcon.classList.remove("hidden");
+}
+       
         document.getElementById("restaurant-name").textContent =
             RESTAURANT_NAME.toUpperCase();
 
