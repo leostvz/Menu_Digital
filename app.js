@@ -165,6 +165,17 @@ if (restaurant.logo_path) {
        
         document.getElementById("restaurant-name").textContent =
             RESTAURANT_NAME.toUpperCase();
+          // Aplicar nombre y descripción al hero
+const heroTitle = document.getElementById("hero-title");
+const heroDescription = document.getElementById("hero-description");
+
+if (heroTitle) {
+    heroTitle.textContent = restaurant.name;
+}
+
+if (heroDescription && restaurant.description) {
+    heroDescription.textContent = restaurant.description;
+}
 
        // Aplicar identidad visual del restaurante
          const rootStyles = document.documentElement.style;
