@@ -128,7 +128,17 @@ async function loadMenu() {
         const { data: restaurant, error: restaurantError } =
             await supabaseClient
                 .from("restaurants")
-                .select("id, name, whatsapp_number, primary_color, secondary_color")
+                .select(`
+                   id,
+                   name,
+                   description,
+                   logo_path,
+                   cover_image_path,
+                   whatsapp_number,
+                   primary_color,
+                   secondary_color,
+                   font_family
+               `)
                 .eq("slug", RESTAURANT_SLUG)
                 .eq("is_active", true)
                 .single();
