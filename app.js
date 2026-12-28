@@ -165,6 +165,7 @@ if (restaurant.logo_path) {
        
         document.getElementById("restaurant-name").textContent =
             RESTAURANT_NAME.toUpperCase();
+       
           // Aplicar nombre y descripción al hero
 const heroTitle = document.getElementById("hero-title");
 const heroDescription = document.getElementById("hero-description");
@@ -177,6 +178,16 @@ if (heroDescription && restaurant.description) {
     heroDescription.textContent = restaurant.description;
 }
 
+       // Aplicar imagen de portada personalizada
+if (restaurant.cover_image_path) {
+    document.documentElement.style.setProperty(
+        "--hero-image",
+        `url("${restaurant.cover_image_path}")`
+    );
+} else {
+    document.documentElement.style.removeProperty("--hero-image");
+}
+       
        // Aplicar identidad visual del restaurante
          const rootStyles = document.documentElement.style;
 
