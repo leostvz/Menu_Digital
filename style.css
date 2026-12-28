@@ -92,6 +92,22 @@ button {
     color: #dba77d;
 }
 
+.restaurant-logo {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+}
+
+.restaurant-logo.hidden {
+    display: none;
+}
+
+.brand-icon.hidden {
+    display: none;
+}
+
 .brand h1 {
     font-family: 'Playfair Display', serif;
     font-size: 21px;
