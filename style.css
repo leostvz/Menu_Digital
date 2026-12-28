@@ -19,8 +19,9 @@
     --border: #e9e7df;
 
     --whatsapp: #25d366;
-
-    --radius: 16px;
+   --restaurant-font: var(--restaurant-font);
+    
+   --radius: 16px;
     --shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
 }
 
@@ -35,7 +36,7 @@ html {
 }
 
 body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: var(--restaurant-font);
     background: var(--background);
     color: var(--text);
     min-height: 100vh;
@@ -109,7 +110,7 @@ button {
 }
 
 .brand h1 {
-    font-family: 'Playfair Display', serif;
+    font-family: var(--restaurant-font);
     font-size: 21px;
     letter-spacing: 2px;
 }
