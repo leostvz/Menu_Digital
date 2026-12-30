@@ -201,6 +201,19 @@ if (restaurant.cover_image_path) {
           restaurant.secondary_color || "#c87950"
          );
 
+// Aplicar tipografía personalizada
+const restaurantFonts = {
+    system: "system-ui, -apple-system, sans-serif",
+    inter: "'Inter', sans-serif",
+    poppins: "'Poppins', sans-serif",
+    lato: "'Lato', sans-serif",
+    playfair: "'Playfair Display', serif"
+};
+
+const selectedFont = restaurantFonts[restaurant.font_family] || restaurantFonts.system;
+
+rootStyles.setProperty("--restaurant-font", selectedFont);
+       
         // 2. Obtener las categorías activas
         const { data: categoriesData, error: categoriesError } =
             await supabaseClient
