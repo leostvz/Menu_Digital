@@ -23,6 +23,11 @@
     
    --radius: 16px;
     --shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+
+   /* Colores derivados de la identidad del restaurante */
+--primary-dark: color-mix(in srgb, var(--primary) 75%, black);
+--primary-light: color-mix(in srgb, var(--primary) 12%, white);
+--accent-dark: color-mix(in srgb, var(--accent) 80%, black);
 }
 
 * {
